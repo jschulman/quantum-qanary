@@ -1,35 +1,35 @@
 {
   "metadata": {
     "source": "GitHub API",
-    "last_updated": "2026-11-23",
+    "last_updated": "2026-11-30",
     "mock": false
   },
   "repos": [
     {
       "name": "open-quantum-safe/liboqs",
-      "stars": 3136,
-      "forks": 810,
-      "open_issues": 151,
-      "last_push": "2026-11-23"
+      "stars": 3143,
+      "forks": 816,
+      "open_issues": 157,
+      "last_push": "2026-11-30"
     },
     {
       "name": "pq-crystals/kyber",
-      "stars": 1258,
-      "forks": 295,
+      "stars": 1260,
+      "forks": 297,
       "open_issues": 30,
       "last_push": "2026-08-02"
     },
     {
       "name": "pq-crystals/dilithium",
-      "stars": 623,
-      "forks": 229,
+      "stars": 628,
+      "forks": 230,
       "open_issues": 17,
       "last_push": "2026-06-03"
     }
   ],
   "topic_stats": {
-    "total_repos": 1976,
-    "total_stars": 20691
+    "total_repos": 2084,
+    "total_stars": 20585
   },
   "monthly_activity": [
     {
@@ -43,8 +43,8 @@
       "total_stars_delta": 0
     },
     {
-      "date": "2024-02",
-      "new_repos": 4,
+      "date": "2024-03",
+      "new_repos": 7,
       "total_stars_delta": 0
     },
     {
@@ -53,7 +53,7 @@
       "total_stars_delta": 0
     },
     {
-      "date": "2024-04",
+      "date": "2024-05",
       "new_repos": 5,
       "total_stars_delta": 0
     },
@@ -63,8 +63,8 @@
       "total_stars_delta": 0
     },
     {
-      "date": "2024-06",
-      "new_repos": 4,
+      "date": "2024-07",
+      "new_repos": 8,
       "total_stars_delta": 0
     },
     {
@@ -74,7 +74,7 @@
     },
     {
       "date": "2024-08",
-      "new_repos": 7,
+      "new_repos": 6,
       "total_stars_delta": 0
     },
     {
@@ -103,18 +103,13 @@
       "total_stars_delta": 0
     },
     {
-      "date": "2025-02",
-      "new_repos": 10,
-      "total_stars_delta": 0
-    },
-    {
       "date": "2025-03",
       "new_repos": 9,
       "total_stars_delta": 0
     },
     {
       "date": "2025-04",
-      "new_repos": 19,
+      "new_repos": 20,
       "total_stars_delta": 0
     },
     {
@@ -123,8 +118,13 @@
       "total_stars_delta": 0
     },
     {
-      "date": "2025-06",
-      "new_repos": 24,
+      "date": "2025-05",
+      "new_repos": 17,
+      "total_stars_delta": 0
+    },
+    {
+      "date": "2025-07",
+      "new_repos": 20,
       "total_stars_delta": 0
     },
     {
@@ -149,12 +149,12 @@
     },
     {
       "date": "2025-11",
-      "new_repos": 33,
+      "new_repos": 34,
       "total_stars_delta": 0
     },
     {
       "date": "2025-12",
-      "new_repos": 42,
+      "new_repos": 43,
       "total_stars_delta": 0
     },
     {
@@ -163,13 +163,8 @@
       "total_stars_delta": 0
     },
     {
-      "date": "2026-02",
-      "new_repos": 66,
-      "total_stars_delta": 0
-    },
-    {
       "date": "2026-03",
-      "new_repos": 87,
+      "new_repos": 89,
       "total_stars_delta": 0
     },
     {
@@ -179,37 +174,42 @@
     },
     {
       "date": "2026-05",
-      "new_repos": 124,
+      "new_repos": 121,
       "total_stars_delta": 0
     },
     {
       "date": "2026-06",
-      "new_repos": 135,
+      "new_repos": 137,
       "total_stars_delta": 0
     },
     {
       "date": "2026-07",
-      "new_repos": 161,
+      "new_repos": 163,
       "total_stars_delta": 0
     },
     {
       "date": "2026-08",
-      "new_repos": 143,
+      "new_repos": 144,
+      "total_stars_delta": 0
+    },
+    {
+      "date": "2026-08",
+      "new_repos": 144,
       "total_stars_delta": 0
     },
     {
       "date": "2026-09",
-      "new_repos": 140,
+      "new_repos": 142,
       "total_stars_delta": 0
     },
     {
       "date": "2026-10",
-      "new_repos": 309,
+      "new_repos": 312,
       "total_stars_delta": 0
     },
     {
       "date": "2026-11",
-      "new_repos": 113,
+      "new_repos": 210,
       "total_stars_delta": 0
     }
   ]
