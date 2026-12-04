@@ -13,8 +13,8 @@ import sync_docs_data as sdd  # noqa: E402
 # Generic public-repository hygiene patterns (never commit local home paths or private keys)
 SENSITIVE_PATTERNS = [
     re.compile(r"(?:/home/[a-zA-Z0-9._-]+/|/Users/[a-zA-Z0-9._-]+/|C:\\\\Users\\\\[a-zA-Z0-9._-]+\\\\)"),
-    re.compile(r"-----BEGIN [A-Z0-9 ]+ PRIVATE KEY-----"),
-    re.compile(r"\b(?:ghp|github_pat|sk-ant|sk-proj)-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----"),
+    re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-(?:ant|proj)-[A-Za-z0-9_-]{16,})\b"),
 ]
 
 
@@ -62,6 +62,18 @@ class DataIntegrityTest(unittest.TestCase):
                 content = f.read()
             for pat in SENSITIVE_PATTERNS:
                 self.assertIsNone(pat.search(content), f"Sensitive pattern {pat.pattern!r} matched in {fp}")
+
+    def test_sensitive_patterns_detect_synthetic_secrets(self):
+        # Construct synthetic samples dynamically so the test file itself never trips the scan
+        samples = [
+            "-----BEGIN " + "PRIVATE KEY-----",
+            "-----BEGIN RSA " + "PRIVATE KEY-----",
+            "ghp_" + ("A1b2C3d4E5" * 3),
+            "github_pat_" + ("11AAbbCCdd_" * 3),
+            "sk-ant-" + ("api03_1234567890abcd"),
+        ]
+        for s in samples:
+            self.assertTrue(any(p.search(s) for p in SENSITIVE_PATTERNS), f"Failed to detect synthetic sample: {s}")
 
 
 if __name__ == "__main__":

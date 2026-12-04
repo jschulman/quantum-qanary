@@ -94,42 +94,58 @@ class AlertCheckerTest(unittest.TestCase):
         self.assertTrue(out["metadata"]["last_checked"].endswith("Z"))
 
     def test_tracks_flip_back_to_yellow_when_orange_evidence_removed(self):
-        # Proves alerts are computed (no sticky one-way latch) by downgrading ORANGE sources in a temp fixture
+        # Proves alerts are computed (no sticky one-way latch) using a 100% isolated fixture
+        # so future production data escalations can never break CI.
         import json
-        import shutil
         import tempfile
 
+        def write_fixture(root, ai_tier, enforceable, cirg_count):
+            files = {
+                "data/alerts/status.json": {
+                    "baseline_events": [
+                        {"date": "2024-08", "track": "policy", "event": "NIST standards", "level": "YELLOW"}
+                    ],
+                    "override": None,
+                    "triggered": [
+                        {"date": "2026-12-02", "track": "ai_classical", "event": "Old sticky ORANGE", "level": "ORANGE"}
+                    ],
+                },
+                "data/factoring/records.json": {
+                    "rsa_ladder": [{"bits": 5, "status": "achieved"}],
+                    "ecdlp_ladder": [{"bits": 6, "status": "achieved"}],
+                    "ai_cryptanalysis": [
+                        {"label": "HAWK-256", "evidence_tier": "confirmed_break", "impact_scope": "standardization_candidate", "deployed_target": False, "practical_break": True},
+                        {"label": "CIRG #1", "evidence_tier": ai_tier, "impact_scope": "deployed_asymptotic", "deployed_target": True, "practical_break": False},
+                    ],
+                },
+                "data/hardware/qubit_records.json": {"target_logical_qubits_for_rsa2048": 4000, "milestones": [{"logical_qubits": 96, "date": "2026-01"}]},
+                "data/hardware/fault_tolerance.json": {"rungs": [{"status": "achieved"}, {"status": "achieved"}, {"status": "partial"}]},
+                "data/insurance/signals.json": {"status": "no_requirements", "events": []},
+                "data/policy/mandates.json": {
+                    "mandates": [{"jurisdiction": "US", "instrument": "EO 14412", "enforceable": enforceable, "enforcement_deadlines": [{"deadline": "2030-12-31"}]}]
+                },
+                "data/live_signals/tls_pqc.json": {"targets": [{"host": "cloudflare.com", "status": "ok", "x25519_fallback_accepted": True}]},
+                "data/live_signals/btc_pq.json": {"bips": [{"number": "360", "status": "Draft"}]},
+                "data/live_signals/cirg.json": {"statement_count": cirg_count, "statements": []},
+            }
+            for rel, obj in files.items():
+                p = os.path.join(root, rel)
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with open(p, "w", encoding="utf-8") as f:
+                    json.dump(obj, f)
+
         with tempfile.TemporaryDirectory() as tmp:
-            shutil.copytree(os.path.join(ROOT, "data"), os.path.join(tmp, "data"))
-            # Downgrade AI entries to preprint so only HAWK-256 (YELLOW) remains Tier 1
-            rec_path = os.path.join(tmp, "data", "factoring", "records.json")
-            with open(rec_path, encoding="utf-8") as f:
-                rec = json.load(f)
-            for e in rec["ai_cryptanalysis"]:
-                if e.get("deployed_target") and e.get("evidence_tier") in ("official_advisory", "review_group"):
-                    e["evidence_tier"] = "preprint"
-            with open(rec_path, "w", encoding="utf-8") as f:
-                json.dump(rec, f)
+            write_fixture(tmp, ai_tier="review_group", enforceable=True, cirg_count=1)
+            out_orange = ac.evaluate_alerts(base_dir=tmp, as_of=datetime(2026, 12, 3, tzinfo=timezone.utc))
+            self.assertEqual(out_orange["tracks"]["ai_classical"]["level"], "ORANGE")
+            self.assertEqual(out_orange["tracks"]["policy"]["level"], "ORANGE")
 
-            # Clear live CIRG signal as well so zero ORANGE AI evidence remains
-            cirg_path = os.path.join(tmp, "data", "live_signals", "cirg.json")
-            with open(cirg_path, "w", encoding="utf-8") as f:
-                json.dump({"metadata": {"last_updated": "2026-12-03"}, "statement_count": 0, "statements": []}, f)
-
-            # Mark EO 14412 non-enforceable so Policy flips back to YELLOW
-            pol_path = os.path.join(tmp, "data", "policy", "mandates.json")
-            with open(pol_path, encoding="utf-8") as f:
-                pol = json.load(f)
-            for m in pol["mandates"]:
-                m["enforceable"] = False
-            with open(pol_path, "w", encoding="utf-8") as f:
-                json.dump(pol, f)
-
-            out = ac.evaluate_alerts(base_dir=tmp, as_of=datetime(2026, 12, 3, tzinfo=timezone.utc))
-            self.assertEqual(out["tracks"]["ai_classical"]["level"], "YELLOW")
-            self.assertEqual(out["tracks"]["policy"]["level"], "YELLOW")
-            self.assertEqual(out["tracks"]["quantum"]["level"], "YELLOW")
-            self.assertEqual(out["current_level"], "YELLOW")
+            write_fixture(tmp, ai_tier="preprint", enforceable=False, cirg_count=0)
+            out_yellow = ac.evaluate_alerts(base_dir=tmp, as_of=datetime(2026, 12, 3, tzinfo=timezone.utc))
+            self.assertEqual(out_yellow["tracks"]["ai_classical"]["level"], "YELLOW")
+            self.assertEqual(out_yellow["tracks"]["policy"]["level"], "YELLOW")
+            self.assertEqual(out_yellow["tracks"]["quantum"]["level"], "YELLOW")
+            self.assertEqual(out_yellow["current_level"], "YELLOW")
 
     def test_live_signal_edge_cases_do_not_false_trigger(self):
         # Transient TLS fallback failure (None) must NOT trigger ORANGE; explicit False DOES

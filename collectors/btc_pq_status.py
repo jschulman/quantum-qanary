@@ -85,12 +85,16 @@ def collect_live(token=None, now=None):
             "url": spec["url"],
         })
 
-    # Optional Core PR search (non-fatal if GitHub search rate-limited without token)
+    # Optional Core PR search (non-fatal if GitHub search rate-limited or incomplete)
     core_prs = {"count": None, "open_count": None, "items": []}
     try:
         pr_json = json.loads(fetch_text(CORE_PR_SEARCH_URL, token=token))
+        if not isinstance(pr_json, dict) or pr_json.get("incomplete_results") is True:
+            raise ValueError("GitHub PR search returned incomplete_results=true")
+        total_open = pr_json.get("total_count")
+        if not isinstance(total_open, int) or isinstance(total_open, bool) or total_open < 0:
+            raise ValueError(f"GitHub PR search missing valid total_count: {total_open!r}")
         items = pr_json.get("items", [])
-        total_open = pr_json.get("total_count", len(items))
         core_prs = {
             "count": total_open,
             "open_count": total_open,

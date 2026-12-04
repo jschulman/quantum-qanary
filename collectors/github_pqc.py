@@ -48,6 +48,8 @@ TRACKED_REPOS = [
 ]
 
 TOPIC_QUERY = "post-quantum-cryptography"
+# Increment whenever monthly query boundaries change so stale overlapping caches refresh once
+CACHE_SCHEMA_VERSION = 2
 
 
 class FetchError(Exception):
@@ -75,13 +77,18 @@ def month_is_open(year, month, today):
 
 
 def load_stored_monthly(path):
-    """Load {YYYY-MM: new_repos} from the previous valid snapshot."""
+    """Load {YYYY-MM: new_repos} from the previous valid v2 snapshot.
+
+    Snapshots written before CACHE_SCHEMA_VERSION (which used overlapping inclusive
+    month bounds) return {} so historical counts refresh once cleanly.
+    """
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, json.JSONDecodeError):
         return {}
-    if data.get("metadata", {}).get("mock"):
+    meta = data.get("metadata", {})
+    if meta.get("mock") or meta.get("cache_schema_version") != CACHE_SCHEMA_VERSION:
         return {}
     stored = {}
     for row in data.get("monthly_activity", []):
@@ -233,6 +240,7 @@ def build_output(repos, topic_stats, monthly_activity, is_mock, today=None):
             "source": "GitHub API",
             "last_updated": ref.strftime("%Y-%m-%d"),
             "mock": is_mock,
+            "cache_schema_version": CACHE_SCHEMA_VERSION,
         },
         "repos": repos,
         "topic_stats": topic_stats,
