@@ -135,19 +135,32 @@ def fetch_repo_info(repo_full_name, token=None):
     }
 
 
+def _validate_search_response(data, context):
+    """Reject truncated or malformed GitHub Search responses so incomplete counts are never cached."""
+    if not isinstance(data, dict) or "total_count" not in data:
+        raise FetchError(f"GitHub search missing total_count ({context})")
+    if data.get("incomplete_results") is True:
+        raise FetchError(f"GitHub search returned incomplete_results=true ({context})")
+    count = data["total_count"]
+    if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+        raise FetchError(f"GitHub search invalid total_count={count!r} ({context})")
+    return count
+
+
 def fetch_topic_stats(token=None):
     data = github_request(
         "/search/repositories",
         token=token,
         params={"q": f"topic:{TOPIC_QUERY}", "per_page": 1, "sort": "stars"},
     )
-    total_repos = data.get("total_count", 0)
+    total_repos = _validate_search_response(data, "topic total_repos")
     time.sleep(2)
     top_data = github_request(
         "/search/repositories",
         token=token,
         params={"q": f"topic:{TOPIC_QUERY}", "per_page": 100, "sort": "stars", "order": "desc"},
     )
+    _validate_search_response(top_data, "topic top_100")
     top_100_stars = sum(item.get("stargazers_count", 0) for item in top_data.get("items", []))
     return {"total_repos": total_repos, "top_100_stars": top_100_stars, "total_stars": top_100_stars}
 
@@ -171,7 +184,7 @@ def fetch_monthly_activity(token=None, stored=None, today=None, years_back=3):
         end_date = f"{year:04d}-{month:02d}-{last_day:02d}"
         query = f"topic:{TOPIC_QUERY} created:{start_date}..{end_date}"
         data = github_request("/search/repositories", token=token, params={"q": query, "per_page": 1})
-        new_repos = data.get("total_count", 0)
+        new_repos = _validate_search_response(data, f"monthly {month_str}")
         monthly.append({"date": month_str, "new_repos": new_repos})
         print(f"  {month_str}: {new_repos} new repos")
         time.sleep(2)

@@ -64,29 +64,34 @@ def parse_statement_page(page_html, number, url):
     }
 
 
-def collect_live(now=None, prior_count=0):
+def collect_live(now=None, prior_statements=None):
     now = now or datetime.now(timezone.utc)
+    prior_by_num = {int(s["number"]): s for s in (prior_statements or []) if isinstance(s, dict) and "number" in s}
     home_html = fetch_html(CIRG_HOME)
     if "cryptography incident review group" not in home_html.lower():
         raise RuntimeError("Unexpected cirg.org HTML (missing expected page header)")
     nums = parse_statement_links(home_html)
-    if not nums and prior_count > 0:
-        raise RuntimeError(f"cirg.org returned 0 statements vs prior {prior_count}; refusing to overwrite")
+    if not nums and prior_by_num:
+        raise RuntimeError(f"cirg.org returned 0 statements vs prior {len(prior_by_num)}; refusing to overwrite")
 
     statements = []
+    fresh_ok = 0
     for n in nums:
         url = f"https://cirg.org/statements/{n}/"
         try:
             page_html = fetch_html(url)
             statements.append(parse_statement_page(page_html, n, url))
+            fresh_ok += 1
         except Exception as e:
-            statements.append({
-                "number": n,
-                "title": f"CIRG Statement {n}",
-                "date": None,
-                "url": url,
-                "error": str(e),
-            })
+            if n in prior_by_num:
+                preserved = dict(prior_by_num[n])
+                preserved["stale_fetch_error"] = str(e)
+                statements.append(preserved)
+            else:
+                raise RuntimeError(f"Failed to fetch new CIRG statement #{n}: {e}") from e
+
+    if nums and fresh_ok == 0:
+        raise RuntimeError("All CIRG statement page fetches failed; preserving prior snapshot")
 
     return {
         "metadata": {
@@ -128,16 +133,16 @@ def main():
     args = parser.parse_args()
 
     now = datetime.now(timezone.utc)
-    prior_count = 0
+    prior_statements = []
     if not args.mock and os.path.exists(OUTPUT_PATH):
         try:
             with open(OUTPUT_PATH, encoding="utf-8") as f:
-                prior_count = int(json.load(f).get("statement_count", 0))
+                prior_statements = json.load(f).get("statements", [])
         except (OSError, ValueError, json.JSONDecodeError):
-            prior_count = 0
+            prior_statements = []
 
     try:
-        data = generate_mock(now) if args.mock else collect_live(now=now, prior_count=prior_count)
+        data = generate_mock(now) if args.mock else collect_live(now=now, prior_statements=prior_statements)
     except Exception as e:
         print(f"[ERROR] cirg_watch fetch failed: {e}", file=sys.stderr)
         print("Previous cirg.json left unchanged.", file=sys.stderr)

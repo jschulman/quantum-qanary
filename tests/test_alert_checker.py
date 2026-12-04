@@ -21,9 +21,27 @@ class AlertCheckerTest(unittest.TestCase):
         self.assertEqual(ac.max_alert_level(t100), "ORANGE")
 
     def test_ionq_2027_does_not_auto_fire_quantum_orange_in_2027(self):
-        # Frozen clock on 2027-01-02: quantum track must remain YELLOW (96 logical qubits, Tier 2/6)
-        out = ac.evaluate_alerts(base_dir=ROOT, as_of=datetime(2027, 1, 2, tzinfo=timezone.utc))
-        self.assertEqual(out["tracks"]["quantum"]["level"], "YELLOW")
+        # Frozen clock on 2027-01-02 against an isolated fixture with IonQ target_year=2027:
+        # reaching a vendor roadmap date must never auto-escalate quantum to ORANGE.
+        import json
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for sub, obj in (
+                ("data/alerts/status.json", {"baseline_events": [], "override": None}),
+                ("data/factoring/records.json", {"rsa_ladder": [{"bits": 5, "status": "achieved"}], "ecdlp_ladder": [], "ai_cryptanalysis": []}),
+                ("data/hardware/qubit_records.json", {"target_logical_qubits_for_rsa2048": 4000, "milestones": [{"logical_qubits": 96, "date": "2026-01"}]}),
+                ("data/hardware/fault_tolerance.json", {"rungs": [{"status": "achieved"}, {"status": "achieved"}, {"status": "partial"}]}),
+                ("data/roadmaps/commitments.json", {"commitments": [{"entity": "IonQ", "commitment": "FT 10k", "target_year": 2027, "status": "in_progress"}]}),
+                ("data/insurance/signals.json", {"status": "no_requirements", "events": []}),
+                ("data/policy/mandates.json", {"mandates": []}),
+            ):
+                p = os.path.join(tmp, sub)
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with open(p, "w", encoding="utf-8") as f:
+                    json.dump(obj, f)
+            out = ac.evaluate_alerts(base_dir=tmp, as_of=datetime(2027, 1, 2, tzinfo=timezone.utc))
+            self.assertEqual(out["tracks"]["quantum"]["level"], "YELLOW")
 
     def test_ai_cryptanalysis_rules_respect_evidentiary_tiers(self):
         # Tier 3 preprint and Tier 4 commentary must NEVER trigger alerts
@@ -59,13 +77,20 @@ class AlertCheckerTest(unittest.TestCase):
         }
         self.assertEqual(ac.max_alert_level(ac.check_ai_cryptanalysis_milestones(brk)), "RED")
 
-    def test_live_repo_tracks_evaluate_cleanly(self):
+    def test_live_repo_tracks_satisfy_schema_and_invariants(self):
+        # Production-data check validates schema & monotonicity only — never hardcoded levels
+        # that would block scheduled CI commits when a legitimate real-world alert escalates.
         out = ac.evaluate_alerts(base_dir=ROOT, as_of=datetime(2026, 12, 3, tzinfo=timezone.utc))
-        self.assertEqual(out["tracks"]["quantum"]["level"], "YELLOW")
-        self.assertEqual(out["tracks"]["ai_classical"]["level"], "ORANGE")
-        self.assertEqual(out["tracks"]["policy"]["level"], "ORANGE")
-        self.assertEqual(out["metadata"]["computed_level"], "ORANGE")
-        self.assertEqual(out["current_level"], "ORANGE")
+        for track in ("quantum", "ai_classical", "policy"):
+            self.assertIn(track, out["tracks"])
+            self.assertIn(out["tracks"][track]["level"], ac.ALERT_LEVELS)
+        expected_max = max(
+            (out["tracks"][k]["level"] for k in ("quantum", "ai_classical", "policy")),
+            key=ac.level_index,
+        )
+        self.assertEqual(out["metadata"]["computed_level"], expected_max)
+        if not out.get("override"):
+            self.assertEqual(out["current_level"], expected_max)
         self.assertTrue(out["metadata"]["last_checked"].endswith("Z"))
 
     def test_tracks_flip_back_to_yellow_when_orange_evidence_removed(self):

@@ -117,8 +117,17 @@ def build_tls13_client_hello(hostname, supported_groups, offer_key_share_groups=
     return struct.pack("!BHH", 0x16, 0x0301, len(handshake)) + handshake
 
 
+# TLS alert descriptions indicating explicit key-exchange / negotiation rejection
+# (RFC 8446: handshake_failure=40, illegal_parameter=47, protocol_version=70, insufficient_security=71)
+NEGOTIATION_REJECTION_ALERTS = {40, 47, 70, 71}
+
+
 class TLSAlertError(ValueError):
     """Server actively rejected the TLS handshake with a TLS alert record."""
+
+    def __init__(self, message, alert_desc=-1):
+        super().__init__(message)
+        self.alert_desc = alert_desc
 
 
 def parse_server_hello_group(data):
@@ -128,7 +137,7 @@ def parse_server_hello_group(data):
     content_type, _ver, rec_len = struct.unpack("!BHH", data[:5])
     if content_type == 0x15:  # Alert
         alert_desc = data[6] if len(data) >= 7 else -1
-        raise TLSAlertError(f"TLS alert received (desc={alert_desc})")
+        raise TLSAlertError(f"TLS alert received (desc={alert_desc})", alert_desc=alert_desc)
     if content_type != 0x16:
         raise ValueError(f"unexpected TLS content type {content_type:#x}")
     rec = data[5:5 + rec_len]
@@ -199,8 +208,12 @@ def probe_target(host, label, timeout=10):
         timeout=timeout,
     )
     # Check if classical X25519 alone is still accepted.
-    # Only a TLS alert (explicit server rejection) sets fallback_ok=False;
-    # transient socket/timeout errors leave it None (unknown) so they never false-fire ORANGE.
+    # Only repeatable negotiation-rejection alerts (handshake_failure, insufficient_security, etc.)
+    # mark fallback_ok=False; transient errors or unrelated alerts (internal_error, unrecognized_name)
+    # leave fallback_ok=None (unknown) with fallback_alert_desc recorded so they never false-fire ORANGE.
+    fb_name = None
+    fallback_ok = None
+    fallback_alert_desc = None
     try:
         fb_name, fb_id, _ = probe_group(
             host,
@@ -209,14 +222,31 @@ def probe_target(host, label, timeout=10):
             timeout=timeout,
         )
         fallback_ok = (fb_id == GROUP_X25519)
-    except TLSAlertError:
-        fb_name = None
-        fallback_ok = False
+    except TLSAlertError as e:
+        fallback_alert_desc = e.alert_desc
+        if e.alert_desc in NEGOTIATION_REJECTION_ALERTS:
+            # Confirm repeatability before asserting fallback removal
+            try:
+                fb_name2, fb_id2, _ = probe_group(
+                    host,
+                    [GROUP_X25519],
+                    offer_shares=[GROUP_X25519],
+                    timeout=timeout,
+                )
+                fb_name = fb_name2
+                fallback_ok = (fb_id2 == GROUP_X25519)
+                fallback_alert_desc = None
+            except TLSAlertError as e2:
+                fallback_alert_desc = e2.alert_desc
+                fallback_ok = False if e2.alert_desc in NEGOTIATION_REJECTION_ALERTS else None
+            except Exception:
+                fallback_ok = None
+        else:
+            fallback_ok = None
     except Exception:
-        fb_name = None
         fallback_ok = None
 
-    return {
+    result = {
         "host": host,
         "label": label,
         "status": "ok",
@@ -226,6 +256,9 @@ def probe_target(host, label, timeout=10):
         "x25519_fallback_accepted": fallback_ok,
         "fallback_group": fb_name,
     }
+    if fallback_alert_desc is not None:
+        result["fallback_alert_desc"] = fallback_alert_desc
+    return result
 
 
 def generate_mock(now):

@@ -129,6 +129,46 @@ class PublicCollectorsTest(unittest.TestCase):
                 with open(out_file) as f:
                     self.assertEqual(f.read(), prior)
 
+    def test_tls_ambiguous_alert_stays_unknown_and_repeatable_rejection_is_false(self):
+        # internal_error (80) must NOT mark X25519 fallback dropped
+        with mock.patch.object(
+            tp,
+            "probe_group",
+            side_effect=[
+                ("X25519MLKEM768", tp.GROUP_X25519MLKEM768, True),
+                tp.TLSAlertError("internal_error", alert_desc=80),
+            ],
+        ):
+            res = tp.probe_target("example.com", "Example")
+        self.assertIsNone(res["x25519_fallback_accepted"])
+        self.assertEqual(res["fallback_alert_desc"], 80)
+
+        # Repeatable handshake_failure (40) confirms fallback dropped
+        with mock.patch.object(
+            tp,
+            "probe_group",
+            side_effect=[
+                ("X25519MLKEM768", tp.GROUP_X25519MLKEM768, True),
+                tp.TLSAlertError("handshake_failure", alert_desc=40),
+                tp.TLSAlertError("handshake_failure", alert_desc=40),
+            ],
+        ):
+            res2 = tp.probe_target("example.com", "Example")
+        self.assertFalse(res2["x25519_fallback_accepted"])
+
+    def test_cirg_all_statement_fetches_failing_raises_instead_of_overwriting(self):
+        home = "<h1>Cryptography Incident Review Group</h1><a href='statements/1/'>1</a>"
+        with mock.patch.object(cw, "fetch_html", side_effect=[home, OSError("timeout")]):
+            with self.assertRaises(RuntimeError):
+                cw.collect_live(prior_statements=[{"number": 1, "title": "Known Title", "date": "November 30, 2026"}])
+
+    def test_github_pqc_rejects_incomplete_search_results(self):
+        with self.assertRaises(gp.FetchError):
+            gp._validate_search_response({"total_count": 42, "incomplete_results": True}, "test")
+        with self.assertRaises(gp.FetchError):
+            gp._validate_search_response({"incomplete_results": False}, "missing count")
+        self.assertEqual(gp._validate_search_response({"total_count": 42, "incomplete_results": False}, "ok"), 42)
+
 
 if __name__ == "__main__":
     unittest.main()
