@@ -26,13 +26,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta
+import calendar
+from datetime import datetime, timedelta, timezone
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTPUT_DIR = os.path.join(BASE_DIR, "data", "arxiv", "processed")
 RAW_DIR = os.path.join(BASE_DIR, "data", "arxiv", "raw")
 
-ARXIV_API_URL = "http://export.arxiv.org/api/query"
+ARXIV_API_URL = "https://export.arxiv.org/api/query"
 RATE_LIMIT_SECONDS = 3
 MAX_ATTEMPTS = 6
 MAX_BACKOFF_SECONDS = 120
@@ -67,16 +68,16 @@ CATEGORIES = {
 }
 
 
-def generate_month_range(years_back=3):
-    """Generate a list of (year, month) tuples for the last N years."""
-    today = datetime.now()
+def generate_month_range(years_back=3, today=None):
+    """Generate exactly years_back * 12 ascending (year, month) tuples ending at today's month."""
+    ref = today or datetime.now()
+    total_months = years_back * 12
+    current_serial = ref.year * 12 + (ref.month - 1)
     months = []
-    for i in range(years_back * 12):
-        dt = today - timedelta(days=i * 30.44)
-        ym = (dt.year, dt.month)
-        if ym not in [m for m in months]:
-            months.append(ym)
-    months.sort()
+    for offset in range(total_months - 1, -1, -1):
+        serial = current_serial - offset
+        year, month0 = divmod(serial, 12)
+        months.append((year, month0 + 1))
     return months
 
 
@@ -91,18 +92,13 @@ def build_arxiv_query(category_key, year, month):
     search_query = cat_info["query"]
     arxiv_cat = cat_info["arxiv_cat"]
 
-    # Calculate date range for the month
+    # Non-overlapping inclusive calendar month bounds: 01 00:00 through last_day 23:59
+    last_day = calendar.monthrange(year, month)[1]
     start_date = f"{year:04d}{month:02d}01"
-    if month == 12:
-        end_year = year + 1
-        end_month = 1
-    else:
-        end_year = year
-        end_month = month + 1
-    end_date = f"{end_year:04d}{end_month:02d}01"
+    end_date = f"{year:04d}{month:02d}{last_day:02d}"
 
     # arXiv uses submittedDate for date range filtering
-    date_filter = f" AND submittedDate:[{start_date}0000 TO {end_date}0000]"
+    date_filter = f" AND submittedDate:[{start_date}0000 TO {end_date}2359]"
     full_query = f"cat:{arxiv_cat} AND {search_query}{date_filter}"
 
     params = urllib.parse.urlencode({
@@ -374,6 +370,21 @@ def main():
     output = build_output(results, months, is_mock=args.mock)
 
     output_path = os.path.join(OUTPUT_DIR, "paper_counts.json")
+    # Avoid noisy timestamp-only commits when counts did not change
+    if not args.mock and os.path.exists(output_path):
+        try:
+            with open(output_path, encoding="utf-8") as f:
+                prior = json.load(f)
+            if (
+                prior.get("categories") == output["categories"]
+                and prior.get("aggregate") == output["aggregate"]
+                and not prior.get("metadata", {}).get("mock")
+            ):
+                print("\nCounts unchanged; leaving paper_counts.json untouched to avoid no-op diff.")
+                return
+        except (OSError, json.JSONDecodeError):
+            pass
+
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2)
     print(f"\nOutput written to {output_path}")

@@ -1,30 +1,39 @@
 #!/usr/bin/env python3
 """
-Quantum Qanary - GitHub PQC Activity Collector
+Quantum Qanary - GitHub PQC Activity Collector (v2 Hardened)
 
-Tracks GitHub activity for post-quantum cryptography libraries and repositories.
-
-Tracked repos:
+Tracks GitHub activity for post-quantum cryptography libraries and repositories:
   - open-quantum-safe/liboqs
   - pq-crystals/kyber
   - pq-crystals/dilithium
   - Topic search: "post-quantum-cryptography"
 
+Hardening (v2):
+  - Explicit urllib.error import and fail-loud FetchError (never overwrites live
+    data with zeros on rate-limit or network failures).
+  - Exact integer calendar-month arithmetic with non-overlapping inclusive dates
+    (YYYY-MM-01..YYYY-MM-{last_day}) so 1st-of-month repos are never double-counted.
+  - Closed-month caching: reuses stored counts for months older than previous month,
+    cutting weekly GitHub Search API calls from 38 down to 4.
+  - Preserves existing activity.json if live counts are unchanged.
+
 Usage:
-  python collectors/github_pqc.py                          # Live (needs GITHUB_TOKEN)
-  python collectors/github_pqc.py --mock                   # Mock data
-  python collectors/github_pqc.py --token ghp_xxx          # Explicit token
+  python collectors/github_pqc.py
+  python collectors/github_pqc.py --mock
+  python collectors/github_pqc.py --token ghp_xxx
 """
 
 import argparse
+import calendar
 import json
 import os
 import random
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTPUT_DIR = os.path.join(BASE_DIR, "data", "github_pqc", "processed")
@@ -41,17 +50,57 @@ TRACKED_REPOS = [
 TOPIC_QUERY = "post-quantum-cryptography"
 
 
+class FetchError(Exception):
+    """Raised when GitHub API cannot be queried cleanly; never write zeros."""
+
+
+def generate_month_range(years_back=3, today=None):
+    """Generate exactly years_back * 12 ascending (year, month) tuples ending at today's month."""
+    ref = today or datetime.now(timezone.utc)
+    total_months = years_back * 12
+    current_serial = ref.year * 12 + (ref.month - 1)
+    months = []
+    for offset in range(total_months - 1, -1, -1):
+        serial = current_serial - offset
+        year, month0 = divmod(serial, 12)
+        months.append((year, month0 + 1))
+    return months
+
+
+def month_is_open(year, month, today):
+    """True for current month and previous month."""
+    serial = year * 12 + (month - 1)
+    current = today.year * 12 + (today.month - 1)
+    return serial >= current - 1
+
+
+def load_stored_monthly(path):
+    """Load {YYYY-MM: new_repos} from the previous valid snapshot."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if data.get("metadata", {}).get("mock"):
+        return {}
+    stored = {}
+    for row in data.get("monthly_activity", []):
+        d = row.get("date")
+        c = row.get("new_repos")
+        if isinstance(d, str) and isinstance(c, int) and not isinstance(c, bool) and c >= 0:
+            stored[d] = c
+    return stored
+
+
 def github_request(path, token=None, params=None):
-    """Make an authenticated request to the GitHub API."""
+    """Make a request to the GitHub REST API; raises FetchError on failure."""
+    url = f"{GITHUB_API_BASE}{path}"
     if params:
-        query_string = urllib.parse.urlencode(params)
-        url = f"{GITHUB_API_BASE}{path}?{query_string}"
-    else:
-        url = f"{GITHUB_API_BASE}{path}"
+        url = f"{url}?{urllib.parse.urlencode(params)}"
 
     headers = {
         "Accept": "application/vnd.github+json",
-        "User-Agent": "QuantumQanary/1.0",
+        "User-Agent": "QuantumQanary/2.0",
         "X-GitHub-Api-Version": "2022-11-28",
     }
     if token:
@@ -63,35 +112,20 @@ def github_request(path, token=None, params=None):
             remaining = response.headers.get("X-RateLimit-Remaining", "?")
             reset_time = response.headers.get("X-RateLimit-Reset", "")
             data = json.loads(response.read().decode("utf-8"))
-
-            # Rate limit awareness
-            if remaining != "?" and int(remaining) < 10:
-                if reset_time:
-                    wait_until = int(reset_time)
-                    wait_seconds = max(0, wait_until - int(time.time())) + 1
-                    print(
-                        f"  [RATE LIMIT] Only {remaining} requests remaining. "
-                        f"Waiting {wait_seconds}s for reset...",
-                        file=sys.stderr,
-                    )
-                    time.sleep(wait_seconds)
-
+            if remaining != "?" and int(remaining) < 5 and reset_time:
+                wait_seconds = min(65, max(0, int(reset_time) - int(time.time())) + 1)
+                print(f"  [RATE LIMIT] {remaining} remaining; sleeping {wait_seconds}s", file=sys.stderr)
+                time.sleep(wait_seconds)
             return data
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8") if e.fp else ""
-        print(f"  [ERROR] GitHub API {e.code}: {body}", file=sys.stderr)
-        return None
+        body = e.read().decode("utf-8", errors="replace") if e.fp else ""
+        raise FetchError(f"GitHub API HTTP {e.code} on {path}: {body[:200]}") from e
     except Exception as e:
-        print(f"  [ERROR] Request failed: {e}", file=sys.stderr)
-        return None
+        raise FetchError(f"GitHub request failed on {path}: {e}") from e
 
 
 def fetch_repo_info(repo_full_name, token=None):
-    """Fetch detailed info for a specific repository."""
     data = github_request(f"/repos/{repo_full_name}", token=token)
-    if not data:
-        return None
-
     return {
         "name": data.get("full_name", repo_full_name),
         "stars": data.get("stargazers_count", 0),
@@ -102,194 +136,89 @@ def fetch_repo_info(repo_full_name, token=None):
 
 
 def fetch_topic_stats(token=None):
-    """Fetch aggregate stats for the post-quantum-cryptography topic."""
     data = github_request(
         "/search/repositories",
         token=token,
         params={"q": f"topic:{TOPIC_QUERY}", "per_page": 1, "sort": "stars"},
     )
-    if not data:
-        return {"total_repos": 0, "total_stars": 0}
-
     total_repos = data.get("total_count", 0)
-
-    # Fetch top repos to estimate total stars
+    time.sleep(2)
     top_data = github_request(
         "/search/repositories",
         token=token,
-        params={
-            "q": f"topic:{TOPIC_QUERY}",
-            "per_page": 100,
-            "sort": "stars",
-            "order": "desc",
-        },
+        params={"q": f"topic:{TOPIC_QUERY}", "per_page": 100, "sort": "stars", "order": "desc"},
     )
-    time.sleep(2)  # Respect search rate limit
-
-    total_stars = 0
-    if top_data and "items" in top_data:
-        total_stars = sum(
-            item.get("stargazers_count", 0) for item in top_data["items"]
-        )
-
-    return {"total_repos": total_repos, "total_stars": total_stars}
+    top_100_stars = sum(item.get("stargazers_count", 0) for item in top_data.get("items", []))
+    return {"total_repos": total_repos, "top_100_stars": top_100_stars, "total_stars": top_100_stars}
 
 
-def fetch_monthly_activity(token=None, years_back=3):
-    """Estimate monthly new repo creation for the PQC topic."""
+def fetch_monthly_activity(token=None, stored=None, today=None, years_back=3):
+    today = today or datetime.now(timezone.utc)
+    stored = stored or {}
+    months = generate_month_range(years_back=years_back, today=today)
     monthly = []
-    today = datetime.now()
+    reused = 0
 
-    for i in range(years_back * 12):
-        dt = today - timedelta(days=(years_back * 12 - 1 - i) * 30.44)
-        year = dt.year
-        month = dt.month
+    for year, month in months:
         month_str = f"{year:04d}-{month:02d}"
+        if month_str in stored and not month_is_open(year, month, today):
+            monthly.append({"date": month_str, "new_repos": stored[month_str]})
+            reused += 1
+            continue
 
-        # Calculate date range
+        last_day = calendar.monthrange(year, month)[1]
         start_date = f"{year:04d}-{month:02d}-01"
-        if month == 12:
-            end_date = f"{year + 1:04d}-01-01"
-        else:
-            end_date = f"{year:04d}-{month + 1:02d}-01"
-
-        # Search for repos created in this month
+        end_date = f"{year:04d}-{month:02d}-{last_day:02d}"
         query = f"topic:{TOPIC_QUERY} created:{start_date}..{end_date}"
-        data = github_request(
-            "/search/repositories",
-            token=token,
-            params={"q": query, "per_page": 1},
-        )
-        time.sleep(2)  # Search API has stricter rate limits
-
-        new_repos = data.get("total_count", 0) if data else 0
-        monthly.append({
-            "date": month_str,
-            "new_repos": new_repos,
-            "total_stars_delta": 0,  # Would need historical data to compute
-        })
-
+        data = github_request("/search/repositories", token=token, params={"q": query, "per_page": 1})
+        new_repos = data.get("total_count", 0)
+        monthly.append({"date": month_str, "new_repos": new_repos})
         print(f"  {month_str}: {new_repos} new repos")
+        time.sleep(2)
 
+    print(f"Reused {reused} closed-month GitHub counts")
     return monthly
 
 
-def fetch_live_data(token):
-    """Fetch all live data from GitHub API."""
+def fetch_live_data(token, stored, today):
     repos = []
     for repo_name in TRACKED_REPOS:
         print(f"Fetching repo: {repo_name}")
-        info = fetch_repo_info(repo_name, token=token)
-        if info:
-            repos.append(info)
-        else:
-            repos.append({
-                "name": repo_name,
-                "stars": 0,
-                "forks": 0,
-                "open_issues": 0,
-                "last_push": "",
-            })
+        repos.append(fetch_repo_info(repo_name, token=token))
         time.sleep(1)
 
     print("Fetching topic stats...")
     topic_stats = fetch_topic_stats(token=token)
-    time.sleep(1)
+    time.sleep(2)
 
     print("Fetching monthly activity...")
-    monthly_activity = fetch_monthly_activity(token=token)
-
+    monthly_activity = fetch_monthly_activity(token=token, stored=stored, today=today)
     return repos, topic_stats, monthly_activity
 
 
-def generate_mock_data():
-    """Generate realistic mock data for testing."""
+def generate_mock_data(today=None):
     random.seed(42)
-    today = datetime.now()
-    today_str = today.strftime("%Y-%m-%d")
-
+    today = today or datetime.now(timezone.utc)
     repos = [
-        {
-            "name": "open-quantum-safe/liboqs",
-            "stars": 1850 + random.randint(-50, 50),
-            "forks": 450 + random.randint(-20, 20),
-            "open_issues": 120 + random.randint(-10, 10),
-            "last_push": (today - timedelta(days=random.randint(0, 3))).strftime(
-                "%Y-%m-%d"
-            ),
-        },
-        {
-            "name": "pq-crystals/kyber",
-            "stars": 820 + random.randint(-30, 30),
-            "forks": 280 + random.randint(-15, 15),
-            "open_issues": 35 + random.randint(-5, 5),
-            "last_push": (today - timedelta(days=random.randint(0, 7))).strftime(
-                "%Y-%m-%d"
-            ),
-        },
-        {
-            "name": "pq-crystals/dilithium",
-            "stars": 640 + random.randint(-25, 25),
-            "forks": 195 + random.randint(-10, 10),
-            "open_issues": 22 + random.randint(-5, 5),
-            "last_push": (today - timedelta(days=random.randint(0, 10))).strftime(
-                "%Y-%m-%d"
-            ),
-        },
+        {"name": "open-quantum-safe/liboqs", "stars": 2650, "forks": 620, "open_issues": 140, "last_push": today.strftime("%Y-%m-%d")},
+        {"name": "pq-crystals/kyber", "stars": 1020, "forks": 310, "open_issues": 42, "last_push": (today - timedelta(days=5)).strftime("%Y-%m-%d")},
+        {"name": "pq-crystals/dilithium", "stars": 790, "forks": 225, "open_issues": 28, "last_push": (today - timedelta(days=8)).strftime("%Y-%m-%d")},
     ]
-
-    topic_stats = {
-        "total_repos": 350 + random.randint(-20, 20),
-        "total_stars": 25000 + random.randint(-500, 500),
-    }
-
-    # Monthly activity with growth trend
-    monthly_activity = []
-    base_new_repos = 8
-    for i in range(36):
-        dt = today - timedelta(days=(35 - i) * 30.44)
-        month_str = f"{dt.year:04d}-{dt.month:02d}"
-
-        growth = 1 + (i * 0.03)
-        seasonal = 1.0
-        if dt.month in (6, 7, 8):
-            seasonal = 0.75
-        elif dt.month == 12:
-            seasonal = 0.85
-
-        new_repos = max(
-            1, round(base_new_repos * growth * seasonal * random.gauss(1.0, 0.25))
-        )
-        stars_delta = max(
-            0, round(new_repos * random.uniform(20, 50) + random.gauss(200, 80))
-        )
-
-        monthly_activity.append({
-            "date": month_str,
-            "new_repos": new_repos,
-            "total_stars_delta": stars_delta,
-        })
-
-    return repos, topic_stats, monthly_activity
+    topic_stats = {"total_repos": 1200, "top_100_stars": 32000, "total_stars": 32000}
+    months = generate_month_range(years_back=3, today=today)
+    monthly = []
+    for idx, (year, month) in enumerate(months):
+        val = max(1, round(10 * (1 + idx * 0.03) * random.gauss(1.0, 0.2)))
+        monthly.append({"date": f"{year:04d}-{month:02d}", "new_repos": val})
+    return repos, topic_stats, monthly
 
 
-def save_raw_response(filename, data):
-    """Save raw API response with timestamp."""
-    os.makedirs(RAW_DIR, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    raw_path = os.path.join(RAW_DIR, f"{filename}_{timestamp}.json")
-    with open(raw_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
-
-
-def build_output(repos, topic_stats, monthly_activity, is_mock):
-    """Build the output JSON structure."""
-    today = datetime.now().strftime("%Y-%m-%d")
-
+def build_output(repos, topic_stats, monthly_activity, is_mock, today=None):
+    ref = today or datetime.now(timezone.utc)
     return {
         "metadata": {
             "source": "GitHub API",
-            "last_updated": today,
+            "last_updated": ref.strftime("%Y-%m-%d"),
             "mock": is_mock,
         },
         "repos": repos,
@@ -299,59 +228,52 @@ def build_output(repos, topic_stats, monthly_activity, is_mock):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Track GitHub activity for PQC libraries"
-    )
-    parser.add_argument(
-        "--mock",
-        action="store_true",
-        help="Generate realistic mock data instead of calling GitHub API",
-    )
-    parser.add_argument(
-        "--token",
-        type=str,
-        default=None,
-        help="GitHub personal access token (or set GITHUB_TOKEN env var)",
-    )
+    parser = argparse.ArgumentParser(description="Track GitHub activity for PQC libraries")
+    parser.add_argument("--mock", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--token", type=str, default=None)
     args = parser.parse_args()
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     os.makedirs(RAW_DIR, exist_ok=True)
+    output_path = os.path.join(OUTPUT_DIR, "activity.json")
+    today = datetime.now(timezone.utc)
 
     if args.mock:
-        print("Running in MOCK mode -- generating realistic test data")
-        repos, topic_stats, monthly_activity = generate_mock_data()
+        repos, topic_stats, monthly_activity = generate_mock_data(today)
     else:
         token = args.token or os.environ.get("GITHUB_TOKEN")
-        if not token:
-            print(
-                "[WARN] No GitHub token provided. API rate limits will be very low.",
-                file=sys.stderr,
-            )
-            print(
-                "  Set GITHUB_TOKEN env var or use --token flag.",
-                file=sys.stderr,
-            )
+        stored = load_stored_monthly(output_path)
+        try:
+            repos, topic_stats, monthly_activity = fetch_live_data(token, stored, today)
+        except FetchError as e:
+            print(f"[ERROR] GitHub PQC fetch failed: {e}", file=sys.stderr)
+            print("Previous activity.json left unchanged.", file=sys.stderr)
+            sys.exit(1)
 
-        print("Running in LIVE mode -- fetching from GitHub API")
-        repos, topic_stats, monthly_activity = fetch_live_data(token)
+    output = build_output(repos, topic_stats, monthly_activity, is_mock=args.mock, today=today)
+    if args.dry_run:
+        print("[DRY RUN] Not writing activity.json")
+        return
 
-        # Save raw data
-        save_raw_response("repos", repos)
-        save_raw_response("topic_stats", topic_stats)
-        save_raw_response("monthly_activity", monthly_activity)
+    if not args.mock and os.path.exists(output_path):
+        try:
+            with open(output_path, encoding="utf-8") as f:
+                prior = json.load(f)
+            if (
+                prior.get("repos") == output["repos"]
+                and prior.get("topic_stats") == output["topic_stats"]
+                and prior.get("monthly_activity") == output["monthly_activity"]
+                and not prior.get("metadata", {}).get("mock")
+            ):
+                print("GitHub PQC stats unchanged; leaving activity.json untouched.")
+                return
+        except (OSError, json.JSONDecodeError):
+            pass
 
-    output = build_output(repos, topic_stats, monthly_activity, is_mock=args.mock)
-
-    output_path = os.path.join(OUTPUT_DIR, "activity.json")
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2)
-    print(f"\nOutput written to {output_path}")
-
-    # Print summary
-    for repo in repos:
-        print(f"  {repo['name']}: {repo['stars']} stars, {repo['forks']} forks")
-    print(f"  Topic repos: {topic_stats['total_repos']}, stars: {topic_stats['total_stars']}")
+    print(f"Output written to {output_path}")
 
 
 if __name__ == "__main__":

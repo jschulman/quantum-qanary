@@ -1,2 +1,2 @@
-requests==2.31.0
-feedparser==6.0.11
+# Standard library only (Python 3.11+).
+# All collectors, normalizers, and sync scripts run with zero third-party packages.
