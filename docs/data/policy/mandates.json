@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "last_updated": "2026-06-29",
-    "source": "Government executive orders, OMB memoranda, national strategies (primary sources only)",
-    "note": "Curated government PQC-migration mandates. Drives the ORANGE alert trigger in alert_checker.py (check_government_milestones). A mandate counts toward ORANGE only when enforceable AND carrying at least one dated enforcement deadline -- strategy/guidance documents without enforced deadlines do not trigger."
+    "last_updated": "2026-12-03",
+    "source": "Government executive orders, OMB memoranda, NSA/CISA/ONCD advisories (primary sources only)",
+    "note": "Curated government PQC-migration mandates and advisories. Enforceable mandates with dated deadlines drive the Policy ORANGE trigger in alert_checker.py; non-enforceable advisories are displayed for context."
   },
   "mandates": [
     {
@@ -11,12 +11,24 @@
       "title": "Securing the Nation Against Advanced Cryptographic Attacks; Execution of the Migration to Post-Quantum Cryptography",
       "date": "2026-06-22",
       "enforceable": true,
+      "advisory": false,
       "enforcement_deadlines": [
         { "scope": "HVA/high-impact systems — key establishment", "deadline": "2030-12-31" },
         { "scope": "HVA/high-impact systems — digital signatures", "deadline": "2031-12-31" },
         { "scope": "Full federal migration — classical cryptography disallowed", "deadline": "2035-12-31" }
       ],
       "source": "https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/"
+    },
+    {
+      "jurisdiction": "US National Security Systems (NSA / CISA / ONCD)",
+      "instrument": "NSA PQC Immediate-Actions CSA + Joint ONCD/NSA/CISA Statement",
+      "title": "NSA Advises Immediate Transition to Post-Quantum Cryptography Following Frontier AI Disclosures",
+      "date": "2026-12-02",
+      "enforceable": false,
+      "advisory": true,
+      "summary": "Cites private frontier AI disclosures affecting deployed cryptographic systems; urges immediate cryptographic inventory, TLS 1.3, PQC certificates/signing (CNSA 2.0 / RFC 10024 hybrids), and P-384/RSA-3072 interim fallbacks.",
+      "enforcement_deadlines": [],
+      "source": "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/"
     }
   ]
 }

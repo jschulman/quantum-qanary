@@ -1,134 +1,333 @@
 {
   "metadata": {
-    "last_updated": "2026-11-30",
-    "source": "manual curation + computed",
-    "note": "Edit this file to update alert status. Push to trigger dashboard rebuild.",
-    "last_checked": "2026-11-30T20:05:30Z",
+    "last_updated": "2026-12-04",
+    "source": "computed from structured signal files + baseline historical events",
+    "note": "Do not hand-edit computed_triggers or current_level; edit the underlying signal JSON files and run collectors/alert_checker.py + scripts/sync_docs_data.py.",
+    "last_checked": "2026-12-04T02:01:55Z",
     "computed_level": "ORANGE"
   },
   "current_level": "ORANGE",
   "override": null,
+  "tracks": {
+    "quantum": {
+      "label": "Quantum Hardware",
+      "level": "YELLOW",
+      "trigger_count": 8,
+      "summary": "US EO 14413 establishes QC-ADDS \u2014 directs DOE to field a large-scale quantum computer; QuEra demonstrates below-threshold error correction (96 logical qubits from 448 physical atoms \u2014 logical-qubit world record)"
+    },
+    "ai_classical": {
+      "label": "AI & Classical Cryptanalysis",
+      "level": "ORANGE",
+      "trigger_count": 3,
+      "summary": "NSA / CISA / ONCD advise immediate PQC acceleration citing frontier AI disclosures; CIRG Statement 1: Quantum quasi-polynomial attack on module lattices (ML-KEM / ML-DSA family)"
+    },
+    "policy": {
+      "label": "Policy & Mandates",
+      "level": "ORANGE",
+      "trigger_count": 3,
+      "summary": "US Federal mandates PQC migration with enforcement deadlines (EO 14412 + OMB M-26-15; earliest 2030-12-31)"
+    }
+  },
   "levels": {
     "GREEN": {
       "label": "Monitoring",
-      "description": "No canary milestones triggered. Quantum computing progressing but no cryptographically relevant demonstrations."
+      "description": "No canary milestones triggered across quantum hardware, AI cryptanalysis, or policy mandates."
     },
     "YELLOW": {
       "label": "Milestones Triggered",
-      "description": "Significant milestones confirm quantum progress toward cryptographic relevance. Does not indicate imminent threat."
+      "description": "Significant milestones confirm progress toward cryptographic relevance. Does not indicate imminent threat."
     },
     "ORANGE": {
       "label": "Watch Closely",
-      "description": "Timeline compressing. Conditions for a cryptographic break are forming."
+      "description": "Timelines compressing across policy mandates and/or AI cryptanalysis disclosures. Active migration urgency."
     },
     "RED": {
       "label": "Canary Down",
-      "description": "Cryptographically relevant quantum factoring demonstrated. Remaining gap to Q-Day is an engineering problem."
+      "description": "Cryptographically relevant quantum factoring/ECDLP OR practical classical/AI key recovery against a deployed primitive demonstrated."
     }
   },
-  "triggered": [
+  "baseline_events": [
     {
       "date": "2024-08",
-      "event": "NIST finalizes first 3 post-quantum encryption standards (ML-KEM, ML-DSA, SLH-DSA)",
+      "track": "policy",
+      "event": "NIST finalizes first 3 post-quantum standards (ML-KEM, ML-DSA, SLH-DSA)",
       "level": "YELLOW",
       "source": "https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards"
     },
     {
-      "date": "2024-10",
-      "event": "Ethereum adds PQC to 'The Splurge' roadmap phase",
-      "level": "YELLOW",
-      "source": "https://ethereum.org/en/roadmap/"
-    },
-    {
       "date": "2024-11",
-      "event": "DOE Genesis Mission announced \u2014 fault-tolerant quantum by 2028",
+      "track": "quantum",
+      "event": "DOE Genesis Mission announced \u2014 funded fault-tolerant quantum program",
       "level": "YELLOW",
       "source": "https://www.energy.gov/science/articles/department-energy-announces-genesis-mission"
     },
     {
-      "date": "2024-12",
-      "event": "Google Willow chip \u2014 105 qubits with below-threshold error correction",
-      "level": "YELLOW",
-      "source": "https://blog.google/technology/research/google-willow-quantum-chip/"
-    },
-    {
       "date": "2026-01",
+      "track": "policy",
       "event": "Ethereum forms dedicated post-quantum security team",
       "level": "YELLOW",
       "source": "https://ethereum.org/en/roadmap/"
     },
     {
       "date": "2026-06",
-      "event": "US EO 14412 + OMB M-26-15 mandate federal PQC migration with enforcement deadlines (HVAs: key establishment by 2030, digital signatures by 2031; full federal migration by 2035)",
+      "track": "quantum",
+      "event": "US EO 14413 establishes QC-ADDS \u2014 directs DOE to field a large-scale quantum computer",
+      "level": "YELLOW",
+      "source": "https://www.whitehouse.gov/presidential-actions/2026/06/ushering-in-the-next-frontier-of-quantum-innovation/"
+    }
+  ],
+  "computed_triggers": [
+    {
+      "track": "quantum",
+      "source": "factoring",
+      "date": "2025-09",
+      "event": "First non-trivial quantum ECDLP attack demonstrated (6-bit key)",
+      "level": "YELLOW",
+      "source_url": "Project Eleven Q-Day Prize entry"
+    },
+    {
+      "track": "quantum",
+      "source": "hardware",
+      "date": "2024-12",
+      "event": "Google demonstrates below-threshold error correction (Willow \u2014 below-threshold quantum error correction)",
+      "level": "YELLOW",
+      "source_url": null
+    },
+    {
+      "track": "quantum",
+      "source": "hardware",
+      "date": "2025-11",
+      "event": "Quantinuum demonstrates below-threshold error correction (Helios \u2014 48 error-corrected logical qubits)",
+      "level": "YELLOW",
+      "source_url": null
+    },
+    {
+      "track": "quantum",
+      "source": "hardware",
+      "date": "2026-01",
+      "event": "QuEra demonstrates below-threshold error correction (96 logical qubits from 448 physical atoms \u2014 logical-qubit world record)",
+      "level": "YELLOW",
+      "source_url": null
+    },
+    {
+      "track": "quantum",
+      "source": "hardware",
+      "date": "2026-01",
+      "event": "Error-corrected logical qubits demonstrated (96 logical qubits; ORANGE threshold: 100)",
+      "level": "YELLOW",
+      "source_url": null
+    },
+    {
+      "track": "quantum",
+      "source": "fault_tolerance",
+      "date": "2025-06",
+      "event": "Fault-Tolerance Ladder reaches Tier 2/6 (Fault-tolerant logical magic states)",
+      "level": "YELLOW",
+      "source_url": "https://arxiv.org/abs/2506.14688"
+    },
+    {
+      "track": "ai_classical",
+      "source": "ai_cryptanalysis",
+      "date": "2026-07",
+      "event": "Verified AI break of standardization-track scheme: HAWK-256 key recovery (NIST additional-signature candidate)",
+      "level": "YELLOW",
+      "evidence_tier": "confirmed_break",
+      "source_url": "https://thehackernews.com/2026/07/claude-ai-just-cracked-post-quantum.html"
+    },
+    {
+      "track": "ai_classical",
+      "source": "ai_cryptanalysis",
+      "date": "2026-11-30",
+      "event": "CIRG Statement 1: Quantum quasi-polynomial attack on module lattices (ML-KEM / ML-DSA family)",
       "level": "ORANGE",
-      "source": "https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/"
+      "evidence_tier": "review_group",
+      "source_url": "https://cirg.org/statements/1/"
+    },
+    {
+      "track": "ai_classical",
+      "source": "ai_cryptanalysis",
+      "date": "2026-12-02",
+      "event": "NSA / CISA / ONCD advise immediate PQC acceleration citing frontier AI disclosures",
+      "level": "ORANGE",
+      "evidence_tier": "official_advisory",
+      "source_url": "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/"
+    },
+    {
+      "track": "policy",
+      "source": "government",
+      "date": "2026-06-22",
+      "event": "US Federal mandates PQC migration with enforcement deadlines (EO 14412 + OMB M-26-15; earliest 2030-12-31)",
+      "level": "ORANGE",
+      "source_url": "https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/"
+    }
+  ],
+  "triggered": [
+    {
+      "track": "ai_classical",
+      "source": "ai_cryptanalysis",
+      "date": "2026-12-02",
+      "event": "NSA / CISA / ONCD advise immediate PQC acceleration citing frontier AI disclosures",
+      "level": "ORANGE",
+      "evidence_tier": "official_advisory",
+      "source_url": "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/"
+    },
+    {
+      "track": "ai_classical",
+      "source": "ai_cryptanalysis",
+      "date": "2026-11-30",
+      "event": "CIRG Statement 1: Quantum quasi-polynomial attack on module lattices (ML-KEM / ML-DSA family)",
+      "level": "ORANGE",
+      "evidence_tier": "review_group",
+      "source_url": "https://cirg.org/statements/1/"
+    },
+    {
+      "track": "ai_classical",
+      "source": "ai_cryptanalysis",
+      "date": "2026-07",
+      "event": "Verified AI break of standardization-track scheme: HAWK-256 key recovery (NIST additional-signature candidate)",
+      "level": "YELLOW",
+      "evidence_tier": "confirmed_break",
+      "source_url": "https://thehackernews.com/2026/07/claude-ai-just-cracked-post-quantum.html"
+    },
+    {
+      "track": "policy",
+      "source": "government",
+      "date": "2026-06-22",
+      "event": "US Federal mandates PQC migration with enforcement deadlines (EO 14412 + OMB M-26-15; earliest 2030-12-31)",
+      "level": "ORANGE",
+      "source_url": "https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/"
     },
     {
       "date": "2026-06",
-      "event": "US EO 14413 establishes QC-ADDS \u2014 directs DOE to field a large-scale quantum computer (no delivery deadline)",
+      "track": "quantum",
+      "event": "US EO 14413 establishes QC-ADDS \u2014 directs DOE to field a large-scale quantum computer",
       "level": "YELLOW",
       "source": "https://www.whitehouse.gov/presidential-actions/2026/06/ushering-in-the-next-frontier-of-quantum-innovation/"
     },
     {
-      "date": "2026-07",
-      "event": "First verified AI-discovered break of a standardization-track cryptographic scheme (HAWK-256, Anthropic Claude Mythos Preview; HAWK withdrawn from NIST process)",
+      "date": "2026-01",
+      "track": "policy",
+      "event": "Ethereum forms dedicated post-quantum security team",
       "level": "YELLOW",
-      "source": "https://thehackernews.com/2026/07/claude-ai-just-cracked-post-quantum.html"
+      "source": "https://ethereum.org/en/roadmap/"
     },
     {
-      "date": "2026-10",
-      "event": "Google demonstrates magic state cultivation on Willow (Science) \u2014 40x error reduction, 99.99% T-state fidelity (8% of attempts kept), color-to-surface code grafting; validates a core assumption behind the <500,000-qubit ECDLP-256 estimate",
+      "track": "quantum",
+      "source": "hardware",
+      "date": "2026-01",
+      "event": "QuEra demonstrates below-threshold error correction (96 logical qubits from 448 physical atoms \u2014 logical-qubit world record)",
       "level": "YELLOW",
-      "source": "https://www.science.org/doi/10.1126/science.aee7961"
+      "source_url": null
+    },
+    {
+      "track": "quantum",
+      "source": "hardware",
+      "date": "2026-01",
+      "event": "Error-corrected logical qubits demonstrated (96 logical qubits; ORANGE threshold: 100)",
+      "level": "YELLOW",
+      "source_url": null
+    },
+    {
+      "track": "quantum",
+      "source": "hardware",
+      "date": "2025-11",
+      "event": "Quantinuum demonstrates below-threshold error correction (Helios \u2014 48 error-corrected logical qubits)",
+      "level": "YELLOW",
+      "source_url": null
+    },
+    {
+      "track": "quantum",
+      "source": "factoring",
+      "date": "2025-09",
+      "event": "First non-trivial quantum ECDLP attack demonstrated (6-bit key)",
+      "level": "YELLOW",
+      "source_url": "Project Eleven Q-Day Prize entry"
+    },
+    {
+      "track": "quantum",
+      "source": "fault_tolerance",
+      "date": "2025-06",
+      "event": "Fault-Tolerance Ladder reaches Tier 2/6 (Fault-tolerant logical magic states)",
+      "level": "YELLOW",
+      "source_url": "https://arxiv.org/abs/2506.14688"
+    },
+    {
+      "track": "quantum",
+      "source": "hardware",
+      "date": "2024-12",
+      "event": "Google demonstrates below-threshold error correction (Willow \u2014 below-threshold quantum error correction)",
+      "level": "YELLOW",
+      "source_url": null
+    },
+    {
+      "date": "2024-11",
+      "track": "quantum",
+      "event": "DOE Genesis Mission announced \u2014 funded fault-tolerant quantum program",
+      "level": "YELLOW",
+      "source": "https://www.energy.gov/science/articles/department-energy-announces-genesis-mission"
+    },
+    {
+      "date": "2024-08",
+      "track": "policy",
+      "event": "NIST finalizes first 3 post-quantum standards (ML-KEM, ML-DSA, SLH-DSA)",
+      "level": "YELLOW",
+      "source": "https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards"
     }
   ],
   "watch_items": [
     {
-      "event": "Cyber insurers require PQC attestations",
+      "track": "quantum",
+      "event": "Single platform demonstrates >= 100 error-corrected logical qubits (QuEra currently at 96)",
       "level": "ORANGE"
     },
     {
-      "event": "DOE/IBM deliver fault-tolerant systems on 2028-29 timelines",
+      "track": "quantum",
+      "event": "Magic state cultivation at distance >= 5 producing T states at <= 1e-6 error (Fault-Tolerance Tier 4)",
       "level": "ORANGE"
     },
     {
-      "event": "Magic state cultivation at distance 5 or higher producing T states at \u22641e-6 error",
+      "track": "quantum",
+      "event": "A cultivated T state consumed in >= 100 logical non-Clifford gates (Fault-Tolerance Tier 5)",
       "level": "ORANGE"
     },
     {
-      "event": "A cultivated T state consumed in a logical non-Clifford computation (not just prepared and measured)",
+      "track": "quantum",
+      "event": "~100-bit semiprime factored via Shor's algorithm on quantum hardware",
       "level": "ORANGE"
     },
     {
-      "event": "RSA-512 factored via Shor's algorithm",
+      "track": "policy",
+      "event": "Cyber insurers require PQC attestations or price PQC readiness into premiums",
+      "level": "ORANGE"
+    },
+    {
+      "track": "policy",
+      "event": "Bitcoin PQ migration moves from Draft to code: BIP-360 (P2MR) or hash-based signature PR merged into Bitcoin Core",
+      "level": "ORANGE"
+    },
+    {
+      "track": "ai_classical",
+      "event": "Public technical disclosure or credible concrete cost below Pollard rho for 256-bit ECC (secp256k1 / P-256 / Ed25519)",
+      "level": "ORANGE"
+    },
+    {
+      "track": "ai_classical",
+      "event": "Major CDN or browser (Google / Cloudflare) drops classical X25519 TLS fallback or upgrades to ML-KEM-1024",
+      "level": "ORANGE"
+    },
+    {
+      "track": "quantum",
+      "event": "RSA-512 factored via Shor's algorithm (Quantum RSA Canary)",
       "level": "RED"
     },
     {
-      "event": "128-bit ECDLP solved via quantum",
+      "track": "quantum",
+      "event": "128-bit ECDLP solved via quantum hardware (Quantum Blockchain Canary)",
       "level": "RED"
     },
     {
-      "event": "Ethereum finalizes PQC hard fork timeline with specific dates",
-      "level": "ORANGE"
-    },
-    {
-      "event": "Any credible quantum advantage in cryptanalysis at meaningful scale",
-      "level": "RED"
-    },
-    {
-      "event": "AI lab or researchers publicly report cryptanalytic progress against a deployed primitive (ECDSA/secp256k1, RSA, ML-KEM, ML-DSA)",
-      "level": "ORANGE"
-    },
-    {
-      "event": "Major custodians announce rotation of exposed-key cold storage ('bunker mode')",
-      "level": "ORANGE"
-    },
-    {
-      "event": "Bitcoin PQ migration moves from draft to code: a hybrid classical/PQ spend path (as Coinbase proposed Oct 2026) lands in a Bitcoin Core PR or activation proposal",
-      "level": "ORANGE"
-    },
-    {
-      "event": "Practical classical or AI-found key recovery against a deployed primitive (e.g. secp256k1 ECDSA)",
+      "track": "ai_classical",
+      "event": "Practical classical or AI-found key recovery against any deployed primitive (secp256k1, P-256, RSA-2048, ML-KEM, ML-DSA)",
       "level": "RED"
     }
   ]

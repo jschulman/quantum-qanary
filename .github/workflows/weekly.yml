@@ -9,7 +9,7 @@ on:
       mock:
         description: 'Use mock data instead of live APIs'
         required: false
-        default: 'false'
+        default: false
         type: boolean
 
 permissions:
@@ -27,9 +27,6 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
       - name: Run GitHub PQC collector
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -46,19 +43,20 @@ jobs:
       - name: Run Q-Day distance estimator
         run: python normalizers/qday_distance.py
 
-      - name: Copy processed data to docs
+      - name: Sync data/ to docs/data/
+        run: python scripts/sync_docs_data.py
+
+      - name: Verify unit tests and sync parity
         run: |
-          mkdir -p docs/data/github_pqc
-          mkdir -p docs/data/composite
-          mkdir -p docs/data/alerts
-          cp -r data/github_pqc/processed/* docs/data/github_pqc/
-          cp -r data/composite/* docs/data/composite/
-          cp data/alerts/status.json docs/data/alerts/
+          python -m unittest discover -s tests -v
+          python scripts/sync_docs_data.py --check
 
       - name: Check for changes
         id: changes
         run: |
-          git diff --quiet data/ docs/data/ || echo "changed=true" >> $GITHUB_OUTPUT
+          if [ -n "$(git status --porcelain data/ docs/data/)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit and push if changed
         if: steps.changes.outputs.changed == 'true'
@@ -66,5 +64,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/ docs/data/
-          git commit -m "data: update GitHub PQC activity + Q-Day estimate (weekly)"
+          git commit -m "data: weekly GitHub PQC, alerts, and Q-Day estimate"
           git push

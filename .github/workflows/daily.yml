@@ -1,4 +1,4 @@
-name: Daily - arXiv Paper Counts
+name: Daily - arXiv & Live Public Signals
 
 on:
   schedule:
@@ -7,16 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       mock:
-        description: 'Use mock data instead of live API'
+        description: 'Use mock data instead of live APIs'
         required: false
-        default: 'false'
+        default: false
         type: boolean
 
 permissions:
   contents: write
 
 jobs:
-  collect-arxiv:
+  collect-daily:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -27,9 +27,6 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
       - name: Run arXiv collector
         run: |
           if [ "${{ inputs.mock }}" = "true" ]; then
@@ -38,21 +35,43 @@ jobs:
             python collectors/arxiv_quantum.py
           fi
 
-      - name: Copy processed data to docs
+      - name: Run live public signal collectors (PQ TLS, Bitcoin BIPs, CIRG)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p docs/data/arxiv
-          cp -r data/arxiv/processed/* docs/data/arxiv/
+          if [ "${{ inputs.mock }}" = "true" ]; then
+            python collectors/tls_pqc.py --mock
+            python collectors/btc_pq_status.py --mock
+            python collectors/cirg_watch.py --mock
+          else
+            python collectors/tls_pqc.py
+            python collectors/btc_pq_status.py
+            python collectors/cirg_watch.py
+          fi
+
+      - name: Recompute alert levels
+        run: python collectors/alert_checker.py
+
+      - name: Sync data/ to docs/data/
+        run: python scripts/sync_docs_data.py
+
+      - name: Verify unit tests and sync parity
+        run: |
+          python -m unittest discover -s tests -v
+          python scripts/sync_docs_data.py --check
 
       - name: Check for changes
         id: changes
         run: |
-          git diff --quiet data/ docs/data/ || echo "changed=true" >> $GITHUB_OUTPUT
+          if [ -n "$(git status --porcelain data/ docs/data/)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit and push if changed
         if: steps.changes.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/arxiv/ docs/data/arxiv/
-          git commit -m "data: update arXiv paper counts (daily)"
+          git add data/ docs/data/
+          git commit -m "data: daily arXiv and public signal refresh"
           git push

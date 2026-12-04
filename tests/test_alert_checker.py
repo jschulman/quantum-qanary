@@ -1,0 +1,124 @@
+"""Tests for collectors/alert_checker.py (v2 multi-track alert engine)."""
+
+import os
+import sys
+import unittest
+from datetime import datetime, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "collectors"))
+import alert_checker as ac  # noqa: E402
+
+
+class AlertCheckerTest(unittest.TestCase):
+    def test_logical_qubit_orange_threshold_is_100(self):
+        hw_96 = {"target_logical_qubits_for_rsa2048": 4000, "milestones": [{"logical_qubits": 96, "date": "2026-01"}]}
+        hw_100 = {"target_logical_qubits_for_rsa2048": 4000, "milestones": [{"logical_qubits": 100, "date": "2027-01"}]}
+
+        t96 = ac.check_hardware_milestones(hw_96)
+        t100 = ac.check_hardware_milestones(hw_100)
+        self.assertEqual(ac.max_alert_level(t96), "YELLOW")
+        self.assertEqual(ac.max_alert_level(t100), "ORANGE")
+
+    def test_ionq_2027_does_not_auto_fire_quantum_orange_in_2027(self):
+        # Frozen clock on 2027-01-02: quantum track must remain YELLOW (96 logical qubits, Tier 2/6)
+        out = ac.evaluate_alerts(base_dir=ROOT, as_of=datetime(2027, 1, 2, tzinfo=timezone.utc))
+        self.assertEqual(out["tracks"]["quantum"]["level"], "YELLOW")
+
+    def test_ai_cryptanalysis_rules_respect_evidentiary_tiers(self):
+        # Tier 3 preprint and Tier 4 commentary must NEVER trigger alerts
+        low_tier = {
+            "ai_cryptanalysis": [
+                {"label": "Preprint", "evidence_tier": "preprint", "impact_scope": "deployed_asymptotic", "deployed_target": True, "practical_break": False},
+                {"label": "Tweet", "evidence_tier": "commentary", "impact_scope": "deployed_advisory", "deployed_target": True, "practical_break": True},
+            ]
+        }
+        self.assertEqual(ac.check_ai_cryptanalysis_milestones(low_tier), [])
+
+        # Tier 1 candidate break -> YELLOW
+        cand = {
+            "ai_cryptanalysis": [
+                {"label": "HAWK-256", "evidence_tier": "confirmed_break", "impact_scope": "standardization_candidate", "deployed_target": False, "practical_break": True},
+            ]
+        }
+        self.assertEqual(ac.max_alert_level(ac.check_ai_cryptanalysis_milestones(cand)), "YELLOW")
+
+        # Tier 1 official advisory / review group on deployed target -> ORANGE
+        adv = {
+            "ai_cryptanalysis": [
+                {"label": "CIRG 1", "evidence_tier": "review_group", "impact_scope": "deployed_asymptotic", "deployed_target": True, "practical_break": False},
+            ]
+        }
+        self.assertEqual(ac.max_alert_level(ac.check_ai_cryptanalysis_milestones(adv)), "ORANGE")
+
+        # Tier 1 practical deployed break -> RED
+        brk = {
+            "ai_cryptanalysis": [
+                {"label": "secp256k1 break", "evidence_tier": "confirmed_break", "impact_scope": "deployed_practical", "deployed_target": True, "practical_break": True},
+            ]
+        }
+        self.assertEqual(ac.max_alert_level(ac.check_ai_cryptanalysis_milestones(brk)), "RED")
+
+    def test_live_repo_tracks_evaluate_cleanly(self):
+        out = ac.evaluate_alerts(base_dir=ROOT, as_of=datetime(2026, 12, 3, tzinfo=timezone.utc))
+        self.assertEqual(out["tracks"]["quantum"]["level"], "YELLOW")
+        self.assertEqual(out["tracks"]["ai_classical"]["level"], "ORANGE")
+        self.assertEqual(out["tracks"]["policy"]["level"], "ORANGE")
+        self.assertEqual(out["metadata"]["computed_level"], "ORANGE")
+        self.assertEqual(out["current_level"], "ORANGE")
+        self.assertTrue(out["metadata"]["last_checked"].endswith("Z"))
+
+    def test_tracks_flip_back_to_yellow_when_orange_evidence_removed(self):
+        # Proves alerts are computed (no sticky one-way latch) by downgrading ORANGE sources in a temp fixture
+        import json
+        import shutil
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(os.path.join(ROOT, "data"), os.path.join(tmp, "data"))
+            # Downgrade AI entries to preprint so only HAWK-256 (YELLOW) remains Tier 1
+            rec_path = os.path.join(tmp, "data", "factoring", "records.json")
+            with open(rec_path, encoding="utf-8") as f:
+                rec = json.load(f)
+            for e in rec["ai_cryptanalysis"]:
+                if e.get("deployed_target") and e.get("evidence_tier") in ("official_advisory", "review_group"):
+                    e["evidence_tier"] = "preprint"
+            with open(rec_path, "w", encoding="utf-8") as f:
+                json.dump(rec, f)
+
+            # Mark EO 14412 non-enforceable so Policy flips back to YELLOW
+            pol_path = os.path.join(tmp, "data", "policy", "mandates.json")
+            with open(pol_path, encoding="utf-8") as f:
+                pol = json.load(f)
+            for m in pol["mandates"]:
+                m["enforceable"] = False
+            with open(pol_path, "w", encoding="utf-8") as f:
+                json.dump(pol, f)
+
+            out = ac.evaluate_alerts(base_dir=tmp, as_of=datetime(2026, 12, 3, tzinfo=timezone.utc))
+            self.assertEqual(out["tracks"]["ai_classical"]["level"], "YELLOW")
+            self.assertEqual(out["tracks"]["policy"]["level"], "YELLOW")
+            self.assertEqual(out["tracks"]["quantum"]["level"], "YELLOW")
+            self.assertEqual(out["current_level"], "YELLOW")
+
+    def test_live_signal_edge_cases_do_not_false_trigger(self):
+        # Transient TLS fallback failure (None) must NOT trigger ORANGE; explicit False DOES
+        tls_unknown = {"targets": [{"host": "cloudflare.com", "status": "ok", "x25519_fallback_accepted": None}]}
+        self.assertEqual(ac.check_live_signals(tls_data=tls_unknown), [])
+        tls_dropped = {"targets": [{"host": "cloudflare.com", "status": "ok", "x25519_fallback_accepted": False}]}
+        self.assertEqual(ac.max_alert_level(ac.check_live_signals(tls_data=tls_dropped)), "ORANGE")
+
+        # Withdrawn/Rejected BIPs must NOT trigger ORANGE; Proposed DOES
+        btc_withdrawn = {"bips": [{"number": "360", "status": "Withdrawn"}, {"number": "361", "status": "Rejected"}]}
+        self.assertEqual(ac.check_live_signals(btc_data=btc_withdrawn), [])
+        btc_proposed = {"bips": [{"number": "360", "status": "Proposed"}]}
+        self.assertEqual(ac.max_alert_level(ac.check_live_signals(btc_data=btc_proposed)), "ORANGE")
+
+        # New uncurated CIRG statement fires ORANGE
+        cirg_new = {"statement_count": 2, "latest": {"number": 2, "title": "New finding", "url": "https://cirg.org/statements/2/"}}
+        fact = {"ai_cryptanalysis": [{"evidence_tier": "review_group"}]}
+        self.assertEqual(ac.max_alert_level(ac.check_live_signals(cirg_data=cirg_new, factoring_data=fact)), "ORANGE")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,30 @@
+{
+  "metadata": {
+    "source": "Direct TLS 1.3 handshake probe (stdlib socket)",
+    "last_updated": "2026-12-04",
+    "checked_at": "2026-12-04T01:59:15Z",
+    "mock": false
+  },
+  "targets": [
+    {
+      "host": "cloudflare.com",
+      "label": "Cloudflare Edge",
+      "status": "ok",
+      "negotiated_pq_group": "X25519MLKEM768",
+      "negotiated_pq_group_id": "0x11ec",
+      "is_pq_hybrid": true,
+      "x25519_fallback_accepted": true,
+      "fallback_group": "X25519"
+    },
+    {
+      "host": "www.google.com",
+      "label": "Google Edge",
+      "status": "ok",
+      "negotiated_pq_group": "X25519MLKEM768",
+      "negotiated_pq_group_id": "0x11ec",
+      "is_pq_hybrid": true,
+      "x25519_fallback_accepted": true,
+      "fallback_group": "X25519"
+    }
+  ]
+}

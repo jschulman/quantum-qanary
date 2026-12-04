@@ -9,7 +9,7 @@ on:
       mock:
         description: 'Use mock data instead of live APIs'
         required: false
-        default: 'false'
+        default: false
         type: boolean
 
 permissions:
@@ -27,73 +27,43 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Run arXiv collector
-        run: |
-          if [ "${{ inputs.mock }}" = "true" ]; then
-            python collectors/arxiv_quantum.py --mock
-          else
-            python collectors/arxiv_quantum.py
-          fi
-
-      - name: Run GitHub PQC collector
+      - name: Run all collectors
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ "${{ inputs.mock }}" = "true" ]; then
+            python collectors/arxiv_quantum.py --mock
             python collectors/github_pqc.py --mock
+            python collectors/tls_pqc.py --mock
+            python collectors/btc_pq_status.py --mock
+            python collectors/cirg_watch.py --mock
           else
+            python collectors/arxiv_quantum.py
             python collectors/github_pqc.py
+            python collectors/tls_pqc.py
+            python collectors/btc_pq_status.py
+            python collectors/cirg_watch.py
           fi
 
-      - name: Run alert checker
-        run: python collectors/alert_checker.py
-
-      - name: Run Q-Day distance estimator
-        run: python normalizers/qday_distance.py
-
-      - name: Copy all processed data to docs
+      - name: Recompute alerts and Q-Day distance
         run: |
-          mkdir -p docs/data/arxiv
-          mkdir -p docs/data/github_pqc
-          mkdir -p docs/data/composite
-          mkdir -p docs/data/alerts
-          mkdir -p docs/data/factoring
-          mkdir -p docs/data/hardware
-          mkdir -p docs/data/roadmaps
-          mkdir -p docs/data/funding
-          mkdir -p docs/data/adoption
-          mkdir -p docs/data/blockchain
-          mkdir -p docs/data/insurance
-          mkdir -p docs/data/milestones
-          mkdir -p docs/data/policy
+          python collectors/alert_checker.py
+          python normalizers/qday_distance.py
 
-          # Collector outputs
-          cp -r data/arxiv/processed/* docs/data/arxiv/
-          cp -r data/github_pqc/processed/* docs/data/github_pqc/
+      - name: Sync all data/ to docs/data/
+        run: python scripts/sync_docs_data.py
 
-          # Computed data
-          cp -r data/composite/* docs/data/composite/
-          cp data/alerts/status.json docs/data/alerts/
-
-          # Curated signal data
-          cp data/factoring/records.json docs/data/factoring/
-          cp data/hardware/qubit_records.json docs/data/hardware/
-          cp data/hardware/divincenzo.json docs/data/hardware/ 2>/dev/null || true
-          cp data/roadmaps/commitments.json docs/data/roadmaps/
-          cp data/funding/investments.json docs/data/funding/
-          cp data/adoption/pqc_deployments.json docs/data/adoption/
-          cp data/blockchain/pqc_status.json docs/data/blockchain/
-          cp data/insurance/signals.json docs/data/insurance/
-          cp data/milestones/timeline.json docs/data/milestones/
-          cp data/policy/mandates.json docs/data/policy/
+      - name: Verify unit tests and sync parity
+        run: |
+          python -m unittest discover -s tests -v
+          python scripts/sync_docs_data.py --check
 
       - name: Check for changes
         id: changes
         run: |
-          git diff --quiet data/ docs/data/ || echo "changed=true" >> $GITHUB_OUTPUT
+          if [ -n "$(git status --porcelain data/ docs/data/)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit and push if changed
         if: steps.changes.outputs.changed == 'true'
@@ -101,5 +71,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/ docs/data/
-          git commit -m "data: full monthly data refresh"
+          git commit -m "data: full monthly refresh"
           git push

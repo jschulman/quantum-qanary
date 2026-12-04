@@ -1,27 +1,29 @@
 {
   "metadata": {
-    "last_updated": "2026-10-16",
-    "source": "Academic papers, IACR ePrint, vendor publications",
-    "note": "Edit this file to add new factoring records. Push to trigger dashboard rebuild."
+    "last_updated": "2026-12-03",
+    "source": "Academic papers, IACR ePrint, CIRG statements, federal advisories, vendor publications",
+    "note": "Edit this file to add new factoring or AI/classical cryptanalysis records, then run collectors/alert_checker.py, normalizers/qday_distance.py, and scripts/sync_docs_data.py."
   },
   "rsa_ladder": [
     {
-      "bits": 15,
+      "bits": 4,
+      "value": 15,
       "label": "15 = 3 x 5",
       "status": "achieved",
       "date": "2001-12",
       "method": "Shor's algorithm on 7-qubit NMR quantum computer",
-      "source": "Vandersypen et al., Nature 414, 883 (2001)",
-      "note": "First implementation of Shor's algorithm"
+      "source": "https://www.nature.com/articles/414883a",
+      "note": "First implementation of Shor's algorithm (4-bit integer 15)"
     },
     {
-      "bits": 21,
+      "bits": 5,
+      "value": 21,
       "label": "21 = 3 x 7",
       "status": "achieved",
       "date": "2012-10",
       "method": "Shor's algorithm on photonic quantum computer",
-      "source": "Martin-Lopez et al., Nature Photonics 6, 773 (2012)",
-      "note": "Largest number factored by Shor's on quantum hardware"
+      "source": "https://www.nature.com/articles/nphoton.2012.259",
+      "note": "Largest number factored by Shor's on quantum hardware (5-bit integer 21)"
     },
     {
       "bits": 100,
@@ -119,49 +121,130 @@
   ],
   "ai_cryptanalysis": [
     {
+      "id": "ecdlp-112-2009",
       "date": "2009-07",
       "label": "112-bit prime-field ECDLP (secp112r1)",
       "status": "context",
+      "evidence_tier": "context",
+      "impact_scope": "none",
       "deployed_target": false,
+      "practical_break": false,
+      "primitives": ["secp112r1"],
       "method": "Classical parallel Pollard rho on ~200 PlayStation 3 consoles",
-      "source": "Bos, Kaihara, Kleinjung, Lenstra, Montgomery — Solving a 112-bit prime elliptic curve discrete logarithm problem on game consoles",
-      "note": "Largest public classical prime-field ECDLP solve. secp256k1 is 256-bit; generic attacks need ~2^128 work."
+      "source": "https://eprint.iacr.org/2009/415",
+      "note": "Baseline classical prime-field ECDLP solve. secp256k1 is 256-bit; generic attacks need ~2^128 work."
     },
     {
+      "id": "hawk-256-2026-07",
       "date": "2026-07",
       "label": "HAWK-256 key recovery (NIST additional-signature candidate)",
       "status": "verified",
+      "evidence_tier": "confirmed_break",
+      "impact_scope": "standardization_candidate",
       "deployed_target": false,
-      "method": "AI-discovered lattice automorphism (Anthropic Claude Mythos Preview); key recovery cost ~2^64 to ~2^38; ~60 hours, ~$100K compute",
+      "practical_break": true,
+      "primitives": ["HAWK-256"],
+      "method": "AI-discovered lattice automorphism (Anthropic Claude Mythos Preview); key recovery cut from ~2^64 to ~2^38 (~60 hours, ~$100K compute)",
       "source": "https://thehackernews.com/2026/07/claude-ai-just-cracked-post-quantum.html",
-      "note": "First verified AI-found break of a standardization-track scheme. HAWK team confirmed and withdrew from NIST. Young (~4-year) assumption, smallest parameter set; nothing deployed affected."
+      "note": "First verified AI-found break of a standardization-track scheme. HAWK team confirmed and withdrew from NIST. Young assumption, smallest parameter set; no deployed systems affected."
     },
     {
+      "id": "openai-eth-manuscripts-2026-10",
       "date": "2026-10",
-      "label": "AI refutes fine-grained complexity conjectures (integer multiplication, 3SUM, APSP)",
+      "label": "AI refutes fine-grained complexity conjectures (722-manuscript release)",
       "status": "claimed",
+      "evidence_tier": "preprint",
+      "impact_scope": "none",
       "deployed_target": false,
-      "method": "OpenAI 722-manuscript release: multiplication in O(n (log n)^(1-k)), k = 2^-182; separately reported 3SUM in n^1.9992",
+      "practical_break": false,
+      "primitives": ["ETH / fine-grained complexity"],
+      "method": "OpenAI 722-manuscript release refuting fine-grained complexity conjectures; later cited in structured-lattice and ECDLP preprints",
       "source": "https://www.unite.ai/openai-releases-722-math-manuscripts-from-an-unreleased-ai-model/",
-      "note": "Not cryptanalysis — asymptotic improvements with no practical effect. Cited by Justin Drake ('bunker mode', 2026-10-07) as evidence that AI-accelerated math could break ECDSA. No ECDLP or RSA result published."
+      "note": "Asymptotic complexity results rather than a direct break, but downstream papers subsequently built conditional classical attacks on top of these constructions."
     },
     {
+      "id": "nist-pcurve-provenance-2026-10",
       "date": "2026-10",
-      "label": "AI labs reportedly probing deployed cryptographic primitives",
-      "status": "unverified",
-      "deployed_target": true,
-      "method": "Reported internal testing of frontier models against cryptographic protocols and primitives",
-      "source": "https://scottaaronson.blog/",
-      "note": "Scott Aaronson, citing anonymous sources (2026-10-07). An investigation, not a result: no lab, model, scheme, or outcome named."
-    },
-    {
-      "date": "2026-10",
-      "label": "AI reconstructs NIST P-curve seed generation (no weakness found)",
+      "label": "AI reconstructs NIST P-curve seed generation (null security result)",
       "status": "verified",
+      "evidence_tier": "confirmed_break",
+      "impact_scope": "none",
       "deployed_target": true,
-      "method": "Anthropic Claude identified lrand48 LCG output in the 1997–98 NIST seeds; recovered the 48-bit state via LLL lattice reduction and reversed it to Unix-timestamp seeds",
+      "practical_break": false,
+      "primitives": ["NIST P-256 / P-384"],
+      "method": "Anthropic Claude identified lrand48 LCG output in 1997-98 NIST seeds, recovered 48-bit state via LLL, and reversed to Unix-timestamp seeds",
       "source": "https://www.anthropic.com/research/ecdsa-curve-origins",
-      "note": "Provenance, not a break — Anthropic: 'not a cryptographic break, new attack, or weakness'; raises confidence P-curves carry no backdoor. secp256k1 not involved (Koblitz curve, no seed). First published frontier-lab analysis of a deployed curve: capability datapoint, null security result."
+      "note": "Provenance verification, not a vulnerability — raises confidence NIST P-curves carry no hidden backdoor. Capability datapoint only."
+    },
+    {
+      "id": "eprint-2026-3020-ecdlp",
+      "date": "2026-11-24",
+      "label": "Unreviewed preprint claims classical subexponential ECDLP for prime-order curves",
+      "status": "claimed",
+      "evidence_tier": "preprint",
+      "impact_scope": "deployed_asymptotic",
+      "deployed_target": true,
+      "practical_break": false,
+      "primitives": ["Prime-order ECC", "secp256k1"],
+      "method": "ePrint 2026/3020: deterministic subexponential discrete-log algorithm for prime-order elliptic curves, conditional on OpenAI's Oct 2026 tensor construction",
+      "source": "https://eprint.iacr.org/2026/3020",
+      "note": "Not peer-reviewed and conditional on an unverified construction; abstract claims no practical 256-bit speedup. Tracked separately as Tier 3 preprint evidence."
+    },
+    {
+      "id": "cirg-stmt-1-2026-11",
+      "date": "2026-11-30",
+      "label": "CIRG Statement 1: Quantum quasi-polynomial attack on module lattices (ML-KEM / ML-DSA family)",
+      "status": "verified",
+      "evidence_tier": "review_group",
+      "impact_scope": "deployed_asymptotic",
+      "deployed_target": true,
+      "practical_break": false,
+      "primitives": ["ML-KEM", "ML-DSA", "Structured Lattices"],
+      "method": "Anthropic disclosed a quantum quasi-polynomial attack on module lattices to the Cryptography Incident Review Group; CIRG footnote also cites classical slightly subexponential structured-lattice attacks from OpenAI's ETH refutation",
+      "source": "https://cirg.org/statements/1/",
+      "note": "Practical cost is 'galactic' (>2^1000 quantum ops even for ML-KEM-512), so real parameters remain safe today. However, CIRG expects improvements soon and explicitly recommends highest parameter levels, hybrids, and standardizing non-lattice backup schemes."
+    },
+    {
+      "id": "nsa-cisa-oncd-advisory-2026-12",
+      "date": "2026-12-02",
+      "label": "NSA / CISA / ONCD advise immediate PQC acceleration citing frontier AI disclosures",
+      "status": "verified",
+      "evidence_tier": "official_advisory",
+      "impact_scope": "deployed_advisory",
+      "deployed_target": true,
+      "practical_break": false,
+      "primitives": ["256-bit ECC", "Legacy Public-Key Crypto"],
+      "method": "Joint statement confirms 'frontier SI [superintelligence] companies' privately disclosed discoveries affecting 'some cryptographic systems currently in use' with no 'immediate and widespread threat'; NSA advisory pushes immediate PQC inventory, TLS 1.3, and P-384/RSA-3072 stopgaps",
+      "source": "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/",
+      "note": "Technical details remain non-public. The advisory's exclusion of 256-bit curves (P-256, Ed25519, pairings) while retaining P-384 and RSA-3072 as interim fallbacks led cryptographers to infer a classical weakening affecting 256-bit ECC."
+    },
+    {
+      "id": "nine-company-pqc-statement-2026-12",
+      "date": "2026-12-03",
+      "label": "Major tech & AI labs issue joint call for immediate PQC migration; Cloudflare pulls full-PQ target to 2027",
+      "status": "verified",
+      "evidence_tier": "industry_action",
+      "impact_scope": "deployed_advisory",
+      "deployed_target": true,
+      "practical_break": false,
+      "primitives": ["TLS", "SSH", "JWT", "Public-Key Infrastructure"],
+      "method": "Joint industry statement (Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, Oracle; SpaceX later added) backs government PQC guidance; Cloudflare moves full post-quantum target from 2029 to end of 2027 (Q2 2027 TLS/SSH/JWT)",
+      "source": "https://blog.cloudflare.com/project-quantum-leap",
+      "note": "Cloudflare CEO confirmed receiving a non-public briefing calling the findings a 'big deal.' No public technical disclosure yet."
+    },
+    {
+      "id": "drake-war-mode-2026-12",
+      "date": "2026-12-03",
+      "label": "Ethereum Foundation researcher Justin Drake calls 'cryptographic war mode' for large custodians",
+      "status": "claimed",
+      "evidence_tier": "commentary",
+      "impact_scope": "none",
+      "deployed_target": true,
+      "practical_break": false,
+      "primitives": ["secp256k1", "BLS12-381", "BN254"],
+      "method": "Public post urges custodians to rotate exposed cold-storage keys ('bunker mode') within 8-12 weeks and Ethereum devs to enter PQAI war rooms; explicitly labels runtime estimates (~85-bit secp256k1) as 'speculative best guesses'",
+      "source": "https://x.com/drakefjustin/status/2128545577956782355",
+      "note": "Tier 4 expert commentary — does NOT trigger alert levels. Advises holders under $10M to sit tight and avoid scams."
     }
   ]
 }
