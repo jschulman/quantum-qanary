@@ -1,122 +1,124 @@
-# Methodology
+# Methodology (v2 — Dual-Track Hardware & Post-AI Model)
 
-How The Quantum Qanary computes alert levels, Q-Day distance estimates, and risk assessments.
+How **The Quantum Qanary** computes multi-track alert levels, hardware-grounded Q-Day distance estimates, evidentiary tiers, and blockchain migration race verdicts.
 
-## Alert Level System
+Every label and alert on the dashboard is **computed from stated, auditable rules**, never asserted as editorial opinion.
 
-The alert level is determined by observable milestones, not predictions. Each level has specific trigger conditions:
+---
 
-### GREEN — Business as Usual
-No quantum computer has factored anything beyond 21 bits using Shor's algorithm. PQC standards are published but adoption is voluntary. No urgency signals.
+## 1. Multi-Track Alert System
 
-### YELLOW — Early Warning
-**Triggered when any of these occur:**
-- NIST publishes final PQC standards (occurred August 2024)
-- A major vendor demonstrates below-threshold quantum error correction (occurred December 2024)
-- A government announces a funded fault-tolerant quantum program (occurred November 2024)
-- A major blockchain forms a dedicated PQC team (occurred January 2026)
-- First non-trivial quantum ECDLP attack demonstrated (not yet occurred — the April 2026 Project Eleven Q-Day Prize 15-bit claim was refuted: random bits in place of the quantum output still recover the key)
-- First verified AI-discovered break of a standardization-track cryptographic scheme (occurred July 2026 — Anthropic's Claude Mythos Preview cut HAWK-256 key recovery from ~2^64 to ~2^38; HAWK withdrawn from NIST). Classical/AI axis — see below.
+The overall alert level is `max(Quantum Hardware, AI & Classical Cryptanalysis, Policy & Mandates)`, computed deterministically by `collectors/alert_checker.py` from structured signal files plus historical baseline events. Computed triggers are regenerated from scratch on every run (eliminating sticky one-way latches).
 
-**Current status: YELLOW** — Multiple YELLOW triggers have fired.
+### Track 1 — Quantum Hardware (`data/factoring/records.json`, `data/hardware/*`)
+- **GREEN:** No quantum milestones beyond 5-bit factoring (`21 = 3 × 7`) and no below-threshold error correction.
+- **YELLOW:** Below-threshold error correction demonstrated (Google Willow, Dec 2024), Fault-Tolerance Ladder Tier 2–3 achieved (magic states), error-corrected logical qubits demonstrated (`1–99`), or first non-trivial quantum ECDLP attack demonstrated (6-bit key, Sep 2025; the April 2026 15-bit claim was refuted and is not counted).
+- **ORANGE:** Any of:
+  - Quantum factoring reaches `>= 100-bit` semiprime.
+  - Single platform demonstrates **`>= 100` error-corrected logical qubits** (aligned with DOE Quantum Genesis Q Tier 1; QuEra currently stands at 96).
+  - Fault-Tolerance Ladder reaches **Tier 4/6** (algorithm-grade `<= 1e-6` T-states) or **Tier 5/6** (`>= 100` logical non-Clifford gates).
+- **RED:** RSA-512 factored via quantum hardware, 128-bit ECDLP solved via quantum hardware, `>= 4,000` logical qubits demonstrated, or Fault-Tolerance Tier 6/6 (CRQC-class).
 
-### ORANGE — Elevated Concern
-**Triggered when any of these occur:**
-- Quantum factoring reaches ~100-bit semiprimes
-- Insurance carriers begin requiring PQC readiness on applications
-- A government mandates PQC migration with enforcement deadlines (occurred June 2026 — US EO 14412 + OMB M-26-15: HVA key establishment by 2030, digital signatures by 2031, full federal migration by 2035) — code-backed by `data/policy/mandates.json` via `check_government_milestones()` in `alert_checker.py`
-- Logical qubit counts exceed 100 on a single platform
+### Track 2 — AI & Classical Cryptanalysis (`ai_cryptanalysis` in `data/factoring/records.json` + live TLS probes)
+Entries carry an explicit **Evidentiary Tier** so official advisories and confirmed breaks are never conflated with unreviewed preprints or commentary:
 
-**Current status: ORANGE** — A government (US federal) has mandated PQC migration with enforceable deadlines (June 22, 2026). This is a policy/ecosystem indicator: the Q-Day hardware-distance estimate is deliberately left unchanged, because these orders contain no new qubit count, factoring result, or cryptographically-relevant-quantum-computer timeline. Threat-capability and policy-response are tracked on separate axes.
+| Tier | Values | Can Trigger Alerts? |
+|---|---|---|
+| **Tier 1 · Official / Confirmed** | `official_advisory`, `review_group`, `confirmed_break` | **Yes** |
+| **Tier 2 · Industry Mobilization** | `industry_action` | Context / tracking |
+| **Tier 3 · Unreviewed Preprint** | `preprint` | Never triggers |
+| **Tier 4 · Expert Commentary** | `commentary` | Never triggers |
 
-### RED — Critical
-**Triggered when any of these occur:**
-- RSA-512 broken by quantum computer (the canary)
-- 128-bit ECDLP solved by quantum computer (blockchain canary)
-- Any currently-deployed encryption scheme broken by quantum attack
-- Practical key recovery against a deployed primitive (e.g. secp256k1 ECDSA) by a classical or AI-found attack — watch item, applied via manual override (see below)
+**Computed rules (`check_ai_cryptanalysis_milestones()` + `check_live_signals()`):**
+- **YELLOW:** Tier 1 `confirmed_break` against a standardization-track candidate (`deployed_target: false`, e.g., HAWK-256, July 2026).
+- **ORANGE:** Tier 1 (`official_advisory`, `review_group`, `confirmed_break`) disclosure affecting a **deployed or NIST-standardized primitive** (`deployed_target: true`, `impact_scope` in `{deployed_asymptotic, deployed_advisory}` — e.g., CIRG Statement 1 on module lattices, Nov 30, 2026; NSA/CISA/ONCD Dec 2, 2026 advisory), **or** a live public edge TLS probe showing `cloudflare.com` or `www.google.com` dropped classical `X25519` fallback.
+- **RED:** Tier 1 confirmed **practical key recovery** against any deployed primitive (`deployed_target: true`, `practical_break: true`).
 
-### Classical & AI Cryptanalysis Axis
-The canary's ladders count quantum results only. But the keys the canary protects fail the same way whether a quantum computer or a classical algorithm breaks them, and AI-driven mathematics made the classical path a live concern in 2026. This axis tracks it separately, in `ai_cryptanalysis` in `data/factoring/records.json`:
-
-- Entries carry a status of `context`, `claimed`, `unverified`, or `verified`, plus `deployed_target` (whether the attacked scheme protects real assets today).
-- Entries never advance the quantum ladders and never feed the Q-Day distance estimate.
-- No code path computes an alert from this axis yet. A verified break of a standardization-track scheme was recorded as a YELLOW trigger by hand. Public cryptanalytic progress against a deployed primitive is an ORANGE watch item. Practical key recovery against a deployed primitive is a RED watch item. Apply both through `override` when they occur.
+### Track 3 — Policy & Mandates (`data/policy/mandates.json`, `data/insurance/signals.json`, `data/live_signals/btc_pq.json`)
+- **YELLOW:** Final NIST PQC standards published (Aug 2024) or major blockchain PQ team formed (Jan 2026).
+- **ORANGE:** Enforceable government PQC migration mandate carrying at least one dated enforcement deadline (US EO 14412 + OMB M-26-15, June 2026: 2030/2031 HVA deadlines, 2035 full federal), cyber insurance carriers requiring PQC readiness, or Bitcoin BIP-360/BIP-361 advancing out of `Draft` status.
 
 ### Manual Override
-The `data/alerts/status.json` file has an `override` field. Setting it to a level (e.g., "ORANGE") forces the dashboard to that level regardless of computed triggers. Set to `null` to return to computed level.
+Setting `override` in `data/alerts/status.json` to a non-null level forces the overall display level while preserving the computed per-track levels in metadata. Set `override: null` (default) to use computed status.
 
-## Q-Day Distance Estimate
+---
 
-The Q-Day distance is a weighted composite of six signals, expressed as a range in years (`normalizers/qday_distance.py`):
+## 2. Hardware-Grounded Q-Day Distance Estimate (v2)
 
-| Component | Weight | What It Measures | Modifier Input |
-|-----------|--------|-----------------|-----------------|
-| **Factoring Progress** | 25% | Largest number factored by quantum Shor's (bits) relative to 2048-bit target | log₂ scale progress |
-| **Logical Qubits** | 25% | Demonstrated logical qubits vs. ~4,000 needed for RSA-2048 | log₂ scale progress |
-| **Roadmap Consensus** | 20% | Status-weighted average target year for fault-tolerant quantum from major vendors/governments | Sets the base, in years from now |
-| **Fault Tolerance** | 10% | Tier reached on the fault-tolerance ladder (below) | Ladder tier |
-| **Investment Trend** | 10% | Year-over-year growth in global quantum computing investment | Growth rate signal |
-| **DiVincenzo Completeness** | 10% | Leading vendor's score on the five core DiVincenzo criteria | Completeness % |
+The v1 model anchored directly on `vendor_target_year - current_year`, which caused calendar drift to collapse the estimate toward zero by 2029 even without hardware progress, and stored integer `21` as `21 bits` instead of `5 bits`.
 
-### Calculation
+**v2 (`normalizers/qday_distance.py`) fixes both and grounds the estimate in demonstrated capability gaps:**
 
-Roadmap consensus sets the base estimate in years. Each other component maps to a timeline modifier: below 1.0 compresses the estimate and above 1.0 pushes it out. Roadmap consensus contributes a fixed 1.0. The composite modifier is the weight-averaged modifier:
+| Component | Weight | What It Measures |
+|---|---|---|
+| **Algorithmic Progress** | 25% | `max(RSA log₂ bits / log₂ 2048, ECDLP log₂ bits / log₂ 256)`. True bit-lengths: `15` = 4-bit, `21` = 5-bit (`21.1%`), 6-bit ECDLP (`32.3%`). |
+| **Logical Qubits** | 25% | `log₂(current + 1) / log₂(4000 + 1)` vs RSA-2048 target (with ECDLP-256 ~1,500 target reported alongside). |
+| **Fault-Tolerance Ladder** | 25% | 6-rung ladder score (`(achieved + 0.5 × partial) / 6`) AND physical floor in years. |
+| **DiVincenzo Viability** | 10% | Leading platform core score across C1–C5 (`0–15`). |
+| **Roadmap Adjustment** | 10% | Bounded secondary multiplier in `[0.85, 1.15]` from status-weighted vendor/gov roadmaps. Never a countdown. |
+| **Investment Momentum** | 5% | Bounded YoY global quantum funding momentum score. |
 
+### Formula & Physical Fault-Tolerance Floor
+The five hardware/ecosystem pillars carry nominal weights summing to `0.90` and are renormalized to `1.0` inside `capability_index` (effective shares: Algorithmic `27.8%`, Logical Qubits `27.8%`, Fault Tolerance `27.8%`, DiVincenzo `11.1%`, Investment `5.6%`). The remaining `10%` nominal component (`roadmap_consensus`) acts as a bounded `[0.85, 1.15]` multiplier on the remaining capability gap rather than a countdown:
+
+```text
+capability_index = (0.25*alg + 0.25*lq + 0.25*ft + 0.10*dv + 0.05*inv) / 0.90
+raw_years        = 15.0 × (1 - capability_index) × clamp(roadmap_adj, 0.85, 1.15)
+midpoint         = max(FT_TIER_FLOOR[tier], raw_years)
+half_spread      = max(1.5, 0.30 × midpoint)
+range            = [max(1, round(midpoint - half_spread)), max(low + 2, round(midpoint + half_spread))]
 ```
-composite = Σ (modifier × weight) / Σ weight
-midpoint  = roadmap_years_out × composite
-range     = midpoint ± max(2, 0.3 × midpoint) / 2
-```
 
-The midpoint is the default for Mosca's Theorem calculator.
+**Physical Fault-Tolerance Floors (`FT_TIER_FLOORS`):**
+- Tier 0 (No below-threshold QEC): `8.0 yr`
+- Tier 1 (Below-threshold memory): `6.0 yr`
+- Tier 2 (Logical magic states prepared): **`4.0 yr`** *(current)*
+- Tier 3 (Scalable break-even logical non-Clifford gate): `3.0 yr`
+- Tier 4 (Algorithm-grade `<= 1e-6` T-states): `2.0 yr`
+- Tier 5 (`>= 100` logical non-Clifford gates in circuit): `1.0 yr`
+- Tier 6 (CRQC-class fault tolerance): `0.0 yr`
 
-### Fault-Tolerance Ladder
+The model prints all assumptions and its sensitivity band (`optimistic 0.85x / neutral 1.00x / conservative 1.15x`) directly on the dashboard.
 
-Until October 2026 this component was binary: had below-threshold error correction been demonstrated? That flag was set by Willow in December 2024 and could not register later progress. The component now climbs a curated, sourced ladder in `data/hardware/fault_tolerance.json`:
+---
 
-| Tier | Rung | Criterion |
-|------|------|-----------|
-| 1 | Below-threshold error correction | Logical error falls as code distance grows |
-| 2 | Fault-tolerant logical magic states | Magic (T) states prepared in an error-correcting code with error below the physical gate error |
-| 3 | Break-even logical non-Clifford gate in a circuit | A magic-state-fed logical non-Clifford gate beats the physical gate inside a fault-tolerant circuit |
-| 4 | Algorithm-grade magic states | T states at or below 1e-6 error, at a usable acceptance rate |
-| 5 | Magic-state-fed logical computation | At least 100 logical non-Clifford gates in one error-corrected circuit with real-time decoding |
-| 6 | CRQC-class fault tolerance | About 1,000+ logical qubits with T-state throughput sufficient for ECDLP-256 or RSA-2048 |
+## 3. Separate Post-AI / Classical Horizon & Crypto-Agility
 
-Each rung is `achieved`, `partial`, or `not_yet`, with a date, evidence, and source.
+Classical AI-assisted cryptanalysis does not wait for fault-tolerant qubits. The dashboard therefore tracks:
+1. **Post-AI / Federal Migration Benchmark (`2030`):** Anchored on EO 14412 HVA key-establishment deadlines (end-2030), Cloudflare's accelerated 2027 full-PQ target, and the Dec 2, 2026 NSA immediate-transition advisory.
+2. **Crypto-Agility & Defense-in-Depth:** Following CIRG Statement 1's recommendation to combine hybrids with non-lattice backup schemes, the PQC Adoption Matrix tracks both **Deployment Mode** (`Hybrid PQ`, `Opt-in`, `Classical Only`) and **Crypto-Agility / Diversity** (`Hybrid ECC+Lattice`, hash-based `SLH-DSA` / Merkle Tree Certs).
 
-- **Tier** is the number of consecutive `achieved` rungs counted from rung 1. A `partial` rung stops the count.
-- **Score** (0-100, shown on the dashboard) gives achieved rungs 1 point and partial rungs 0.5, so partial progress is visible without moving the estimate.
-- **Modifier** comes from the tier: 0 → 1.10, 1 → 0.85, 2 → 0.80, 3 → 0.75, 4 → 0.70, 5 → 0.60, 6 → 0.50. Tier 1 keeps the 0.85 the binary model applied, so the historical meaning of below-threshold QEC is unchanged.
+---
 
-As of October 2026 the ladder sits at tier 2. Rung 3 is `partial`: Quantinuum's June 2025 break-even non-Clifford gate ran in a small error-detecting code with post-selection, not a scalable error-correcting code.
+## 4. Blockchain Migration Race
 
-Because this component carries 10% of the weight, its pull is small. Replacing the binary flag (tier 1 equivalent, 0.85) with tier 2 (0.80) moved the unrounded midpoint from 2.655 to 2.640 years — 0.015 years, which happens to cross the rounding boundary and changes the displayed midpoint from 2.7 to 2.6. Climbing from tier 2 to tier 6 would move it a further 0.09 years. The ladder exists to make fault-tolerance progress visible and auditable; changing its pull on the estimate is a reweighting decision.
+Chains with dated roadmaps or explicit best-case projections (Solana, Ethereum, Bitcoin) are evaluated automatically against **both** the Quantum Hardware window and the 2030 Post-AI/Federal benchmark. Checkpoints whose due dates pass automatically turn `overdue`. For Bitcoin (no activation date), an opponent-generous best case (`1 year to activation + 5 years BIP-361 phase-out`) is printed on the card and evaluated automatically.
 
-### Important Caveat
+---
 
-Quantum progress is nonlinear. Breakthroughs can compress timelines rapidly. The estimate reflects current trajectory only and should not be used as a precise prediction.
+## 5. Mosca's Theorem Calculator
 
-## Canary Ladder Methodology
+Implements `X + Y > Z`, where `X` is data shelf life, `Y` is migration time, and `Z` is time to cryptographic break (with presets for both Hardware Q-Day and Post-AI / EO 14412). The deadline to start is `Z - X - Y`, so whenever `X + Y > Z`, the shortfall is always `(X + Y) - Z`.
 
-The RSA and ECDLP ladders are ordered by bit size. Each rung has a status:
+---
 
-- **achieved** — Demonstrated on quantum hardware using a genuine quantum algorithm (not classical shortcuts)
-- **current** — Current frontier (for ECDLP: no quantum break has occurred at any bit size)
-- **pending** — Not yet achieved
-- **canary** — The critical inflection point where breaking larger keys becomes an engineering sprint
-- **qday** — Full cryptographic break of production keys
+## 6. Automated Public Telemetry & Verification
 
-Records are sourced from peer-reviewed papers, IACR ePrint archive, and vendor publications. Only genuine quantum algorithmic results count — classical factoring records and hybrid classical-quantum approaches are noted as context but do not advance the ladder.
-
-## Data Sources
-
-- **Hardware milestones:** Vendor press releases, academic publications, independent verification
-- **PQC adoption:** Product changelogs, security advisories, IETF drafts, browser release notes
-- **Blockchain status:** Chain governance proposals, developer forums, GitHub repositories
-- **Funding:** Congressional Research Service, RAND Corporation, CSIS, government budget documents
-- **Research velocity:** arXiv API queries across quant-ph and cs.CR categories
-- **Factoring records:** Nature, Physical Review Letters, IACR ePrint, vendor publications
+All collectors use Python 3.11+ standard library only and preserve prior verified snapshots on network error:
+- `collectors/arxiv_quantum.py` — Daily arXiv `quant-ph` / `cs.CR` monthly counts (closed-month caching, no-op diff suppression).
+- `collectors/tls_pqc.py` — Daily pure-Python TLS 1.3 handshake probes (`cloudflare.com`, `www.google.com`) verifying `X25519MLKEM768` and `X25519` fallback.
+- `collectors/btc_pq_status.py` — Daily public check of `bitcoin/bips` (BIP-360, BIP-361 status) and open `bitcoin/bitcoin` P2MR/BIP-360 PRs.
+- `collectors/cirg_watch.py` — Daily check of `https://cirg.org/` published statements.
+- `collectors/github_pqc.py` — Weekly PQC library & topic repo counts (closed-month caching, fail-loud).
 
 All data is public. No proprietary or classified sources are used.
+
+---
+
+## 7. What Changed: v1 → v2 (December 2026)
+
+1. **Fixed factoring bit-length bug:** Integer `15 = 3 × 5` and `21 = 3 × 7` are now stored as their true bit-lengths (`4` and `5` bits) rather than `15` and `21` bits, correcting RSA log₂ factoring progress from `39.9%` to `21.1%`.
+2. **Hardware-grounded Q-Day model (`2–4 yr` → `4–8 yr`):** v1 anchored directly on `vendor_target_year - current_year`, which artificially compressed the estimate to `2.6` years and would collapse toward `0` by 2029 without hardware progress. v2 anchors on demonstrated capability gaps (RSA + ECDLP + logical qubits + 6-rung fault tolerance + DiVincenzo) with a physical fault-tolerance floor (`4.0 yr` at Tier 2/6) and bounded `±15%` roadmap adjustment.
+3. **Multi-track computed alerts & AI/Classical track:** Removed the undocumented vendor-roadmap date auto-trigger (which would have fired ORANGE on IonQ's 2027 target date), reconciled the logical-qubit ORANGE threshold to `100` across code and docs, eliminated sticky one-way triggers, and wired `ai_cryptanalysis` into `alert_checker.py` with explicit 4-tier evidentiary badges so CIRG Statement 1 and the Dec 2 NSA/CISA/ONCD advisory compute ORANGE automatically.
+4. **Crypto-agility & Mosca calculator fix:** Upgraded the PQC Adoption Matrix to distinguish hybrid and non-lattice/hash-based diversity, expanded the Migration Race to 3 chains (Solana vs Ethereum vs Bitcoin), and fixed the Mosca calculator shortfall bug (`(X + Y) - Z`, crediting PR #1).
+

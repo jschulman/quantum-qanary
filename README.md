@@ -1,87 +1,66 @@
 # The Quantum Qanary
 
-Real-time dashboard tracking quantum computing's approach to breaking cryptography.
+Public, evidence-driven dashboard monitoring **quantum computing hardware** and **AI-assisted classical cryptanalysis** threats to modern cryptography.
 
 **Live dashboard:** [jschulman.github.io/quantum-qanary](https://jschulman.github.io/quantum-qanary)
 
 ## What This Tracks
 
-| Signal | Source | Update Frequency |
-|--------|--------|-----------------|
-| Alert Level | Milestone triggers + manual override | On change |
-| RSA Factoring Ladder | Academic papers, vendor publications | On event |
-| ECDLP Ladder | Academic papers, vendor publications | On event |
-| Hardware Progress | Vendor announcements, press releases | On event |
-| PQC Adoption Matrix | Product changelogs, security advisories | Weekly |
-| Blockchain PQC Status | Chain governance, dev forums, GitHub | Weekly |
-| Migration Race (BTC vs ETH) | Dated checkpoints + governance flags in `data/blockchain/pqc_status.json` (`race` key), gap vs. the Q-Day window | On event |
-| Government Funding | CRS, RAND, CSIS, government reports | Monthly |
-| Research Velocity | arXiv API (quant-ph, cs.CR) | Daily |
-| Q-Day Distance Estimate | Weighted composite of above signals | Weekly |
-
-## Alert Levels
-
-The dashboard uses a traffic-light system based on observable milestones:
-
-- **GREEN** — No quantum computer has factored anything beyond 21 bits using Shor's algorithm
-- **YELLOW** — Credible hardware demonstrations or government commitments signal accelerating timelines
-- **ORANGE** — Quantum factoring reaches ~100 bits, or insurance carriers begin requiring PQC readiness
-- **RED** — RSA-512 or 128-bit ECDLP broken by quantum computer (the canary is dead)
-
-## The Canary Ladders
-
-Two parallel ladders track quantum progress toward breaking cryptography:
-
-**RSA Ladder** — Tracks quantum factoring from 15-bit (achieved 2001) through RSA-2048 (Q-Day).
-The canary rung is RSA-512: once quantum computers reach this level, breaking RSA-2048 becomes an engineering problem, not a physics problem.
-
-**ECDLP Ladder** — Tracks quantum attacks on elliptic curve cryptography.
-The canary rung is 128-bit ECDLP: this triggers the blockchain migration race, as Bitcoin and Ethereum keys use secp256k1 (256-bit).
-
-## Mosca's Theorem
-
-The interactive calculator implements Mosca's inequality: if your data needs to stay secret for **X years**, and migrating to PQC takes **Y years**, and quantum computers break current encryption in **Z years**, start **now** if X + Y > Z.
+| Signal | Source | Update Mode |
+|---|---|---|
+| Multi-Track Alert Status | Computed across Quantum Hardware, AI/Classical, and Policy tracks (`collectors/alert_checker.py`) | Daily / Weekly |
+| Live Public Telemetry | Direct TLS 1.3 PQ probes (`cloudflare.com`, `www.google.com`), Bitcoin BIP-360/361 & Core PRs, CIRG statements (`cirg.org`) | Automated Daily |
+| Hardware-Grounded Q-Day Window | Dual-ladder RSA + ECDLP, logical qubits, 6-rung fault-tolerance floor, DiVincenzo, bounded roadmaps (`normalizers/qday_distance.py`) | Weekly / On edit |
+| Canary Ladders & Tiered AI Register | Quantum RSA/ECDLP/Fault-Tolerance ladders + 4-tier AI & Classical Cryptanalysis register | Curated on event |
+| Blockchain Migration Race | Solana vs Ethereum vs Bitcoin computed against Q-Day and 2030 Post-AI/EO 14412 benchmarks | Curated on event |
+| PQC Adoption & Crypto-Agility Matrix | Platform deployment status, hybrid mode, and non-lattice/hash-based diversity | Curated on event |
+| Policy Mandates & Insurance Watch | Enforceable federal mandates (EO 14412), NSA/CISA/ONCD advisories, cyber insurance underwriting watch | Curated on event |
+| Context Signals | Global quantum funding, arXiv monthly velocity (daily), GitHub PQC activity (weekly) | Curated + Automated |
+| Mosca's Theorem Calculator | Interactive `X + Y > Z` tool with Hardware Q-Day and Post-AI/EO 14412 presets | Interactive |
 
 ## Architecture
 
-```
-collectors/           Python scripts fetching live data
-  arxiv_quantum.py      arXiv paper counts (daily)
-  github_pqc.py         PQC library activity (weekly)
-  alert_checker.py      Alert level computation (weekly)
+Zero build step, zero third-party Python dependencies (Python 3.11+ stdlib only):
+
+```text
+collectors/
+  arxiv_quantum.py      Daily arXiv monthly paper counts (closed-month cache)
+  tls_pqc.py            Daily pure-Python TLS 1.3 PQ handshake & X25519 fallback probe
+  btc_pq_status.py      Daily Bitcoin BIP-360/361 header & Core PR status
+  cirg_watch.py         Daily Cryptography Incident Review Group statement watcher
+  github_pqc.py         Weekly GitHub PQC repo & topic velocity (closed-month cache)
+  alert_checker.py      Multi-track alert engine (Quantum / AI-Classical / Policy)
 normalizers/
-  qday_distance.py      Weighted Q-Day distance estimate
-data/                 Curated JSON data files (trigger files)
-  alerts/               Alert status and triggered milestones
-  factoring/            RSA and ECDLP canary ladders
-  hardware/             Qubit records and roadmap targets
-  adoption/             PQC deployment matrix
-  blockchain/           Chain PQC readiness
-  funding/              Government and private investment
-  milestones/           Historical timeline
-docs/                 Static dashboard (GitHub Pages)
-  index.html            Single-page dashboard
-  style.css             Dark mode styles
-  dashboard.js          Chart.js visualizations + Mosca calculator
-  data/                 Copy of data/ served to browser
-.github/workflows/    Automated collection schedules
+  qday_distance.py      Hardware-grounded Q-Day distance model with FT tier floor
+scripts/
+  sync_docs_data.py     Deterministic data/ -> docs/data/ sync + --check parity gate
+data/                   Canonical curated & collected JSON files
+docs/                   Static GitHub Pages dashboard (HTML, CSS, vanilla JS + Chart.js)
+tests/                  Offline unittest suite (run in CI on every push & PR)
+.github/workflows/      ci.yml (tests + parity), daily.yml, weekly.yml, monthly.yml
 ```
 
-## How It Updates
+## Updating Curated Data & Running Tests
 
-**Automated:** GitHub Actions run collectors on schedule (daily/weekly/monthly) and commit results.
+```bash
+# Recompute alerts and Q-Day window after editing any data/*.json file
+python3 collectors/alert_checker.py
+python3 normalizers/qday_distance.py
 
-**Manual (trigger files):** Edit any JSON file in `data/`, push, and the dashboard rebuilds automatically. Key trigger files:
+# Sync all canonical data/ files to docs/data/
+python3 scripts/sync_docs_data.py
 
-- `data/alerts/status.json` — Set `override` field to manually change alert level
-- `data/factoring/records.json` — Add new factoring milestones
-- `data/hardware/qubit_records.json` — Add hardware announcements
-- `data/adoption/pqc_deployments.json` — Update PQC deployment status
-- `data/blockchain/pqc_status.json` — Update chain readiness
+# Run the full offline test suite and sync parity check (enforced in CI)
+python3 -m unittest discover -s tests -v
+python3 scripts/sync_docs_data.py --check
+
+# Local dashboard preview
+python3 -m http.server 8000 --directory docs
+```
 
 ## Methodology
 
-See [METHODOLOGY.md](METHODOLOGY.md) for detailed documentation of how alert levels, Q-Day distance estimates, and risk components are calculated.
+See [METHODOLOGY.md](METHODOLOGY.md) for the full alert decision rules, evidentiary tiers, hardware-grounded Q-Day formula, physical fault-tolerance floors, and Mosca math.
 
 ## License
 
