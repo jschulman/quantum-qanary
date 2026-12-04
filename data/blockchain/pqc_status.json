@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "last_updated": "2026-10-24",
-    "source": "Chain governance, developer forums, GitHub repos",
-    "note": "Edit to update chain PQC status. Push to trigger rebuild."
+    "last_updated": "2026-12-03",
+    "source": "Chain governance, foundation announcements, developer forums, GitHub repos",
+    "note": "Edit to update chain PQC status, then run scripts/sync_docs_data.py. Statuses follow strict definitions: not_acknowledged -> discussed -> planned -> in_development -> testnet -> mainnet."
   },
   "statuses": [
     "not_acknowledged",
@@ -14,29 +14,91 @@
   ],
   "chains": [
     {
+      "name": "Solana",
+      "ticker": "SOL",
+      "status": "testnet",
+      "detail": "Solana Foundation announced Dec 3, 2026 that core developers (Anza, Firedancer, Blueshift) are targeting March 31, 2027 for post-quantum asset security on mainnet and end of 2027 for hash-based consensus (Quantumglow, replacing BLS12-381). Post-quantum signatures have been running on a test cluster since October 2026; Anza also built Ed25519-PoKoS (zero-knowledge seed ownership proofs usable after a curve break) and SIMD-0579 (Keccak-p1600 syscall).",
+      "last_activity": "2026-12",
+      "exposure": "Ed25519 transaction keys and BLS12-381 validator consensus keys are exposed on-chain; seed-derived wallets can prove ownership via Ed25519-PoKoS.",
+      "watch": [
+        "March 31, 2027 mainnet launch of PQ asset security & backup-key registration",
+        "Ed25519-PoKoS audit completion and wallet integration",
+        "Quantumglow hash-based consensus testnet replacing BLS12-381",
+        "End-of-2027 mainnet PQ consensus activation"
+      ],
+      "sources": [
+        "https://solana.com/news/solana-is-going-post-quantum"
+      ],
+      "race": {
+        "migration_target": {
+          "date": "2027-03",
+          "basis": "Solana Foundation target (Dec 3, 2026): March 31, 2027 for mainnet post-quantum asset security; end of 2027 for Quantumglow hash-based consensus."
+        },
+        "checkpoints": [
+          {
+            "label": "Post-quantum signatures running on Solana test cluster",
+            "due": "2026-10",
+            "status": "done",
+            "evidence": "Running successfully on test cluster since October 2026 (Solana Foundation, Dec 3, 2026).",
+            "source": "https://solana.com/news/solana-is-going-post-quantum"
+          },
+          {
+            "label": "Mainnet post-quantum asset security (backup-key registration + Ed25519-PoKoS)",
+            "due": "2027-03",
+            "status": "pending",
+            "evidence": "Targeted for March 31, 2027 across Anza, Firedancer, and Blueshift teams.",
+            "source": "https://solana.com/news/solana-is-going-post-quantum"
+          },
+          {
+            "label": "Quantumglow hash-based consensus live on mainnet (replaces BLS12-381)",
+            "due": "2027-12",
+            "status": "pending",
+            "evidence": "Targeted for end of 2027 to eliminate validator pairing-curve exposure.",
+            "source": "https://solana.com/news/solana-is-going-post-quantum"
+          }
+        ],
+        "governance_flags": [
+          {
+            "label": "Consensus curve exposure",
+            "state": "warning",
+            "detail": "Validators currently rely on BLS12-381 pairings until Quantumglow ships (target end-2027)."
+          },
+          {
+            "label": "Non-seed imported keys",
+            "state": "warning",
+            "detail": "Ed25519-PoKoS covers seed-derived wallets; separate migration path for raw imported keys is still pending."
+          },
+          {
+            "label": "Governance agility",
+            "state": "clear",
+            "detail": "Transaction v1 already supports larger PQ signature payloads and coordinated client teams are shipping on a sub-year cadence."
+          }
+        ]
+      }
+    },
+    {
       "name": "Ethereum",
       "ticker": "ETH",
       "status": "in_development",
-      "detail": "EF Protocol cluster target (Sep 7 2026): Ethereum L1 quantum-resistant across execution, consensus and data by December 2029, held as non-negotiable until a January 2027 reassessment; plans for Q-day as early as 2030 and calls that assumption deliberately aggressive. A minimum-viable PQ fallback (PQ public-key registry, PQ consensus heartbeat, leanDA sampling, leanSPHINCS transactions) sits at fork J* per the Aug 19 2026 Strawmap update. Dedicated PQ team since Jan 2026. Hash-based validator signatures (leanSig) run on devnets only; nothing PQ is on mainnet. Design still contested: on Oct 19 2026 Vitalik backed EIP-8288 and argued no new precompiles are needed, against the roadmap's precompile milestone. EIP-7702 delegation does not remove the original key's control of an account.",
-      "last_activity": "2026-10",
-      "exposure": "Every account that has ever sent a transaction exposes its public key. The top 1,000 such accounts hold ~20.5M ETH (Google, Mar 2026). ~37M staked ETH relies on BLS signing keys (consensus risk); stake withdrawals go to ordinary ECDSA addresses.",
+      "detail": "EF Protocol cluster target (Sep 7, 2026): Ethereum L1 quantum-resistant across execution, consensus, and data by December 2029, held non-negotiable until a January 2027 reassessment. In late November 2026 EF researchers recommended Keccak-256 as the hash primitive for hash-based PQ upgrades; following the Dec 2 NSA advisory, EF researchers called for accelerated 'PQAI' war rooms. Hash-based validator signatures (leanSig) run on devnets only; nothing PQ is on mainnet yet.",
+      "last_activity": "2026-12",
+      "exposure": "Every account that has ever sent a transaction exposes its secp256k1 public key (~20.5M ETH in top 1,000 such accounts). ~37M staked ETH relies on BLS12-381 pairing keys (higher near-term exposure under classical pairing-curve concerns).",
       "watch": [
-        "Glamsterdam ships on schedule (Dec 2026) — first test of the 7–9 month fork cadence the 2029 target needs",
-        "January 2027 reassessment keeps or moves the December 2029 target",
-        "EIP-8288 vs precompile dispute resolved in the Strawmap",
+        "Glamsterdam ships on schedule (Dec 2026) — first test of fork cadence",
+        "January 2027 reassessment accelerates or retains the December 2029 target",
+        "EIP-8288 vs precompile dispute resolved around Keccak-256 hash-based signatures",
         "PQ key registry (fork I*) reaches a public testnet",
-        "Wallets let users register a PQ key for an existing account"
+        "Wallets let users register a hash-based PQ key for an existing account"
       ],
       "sources": [
         "https://blog.ethereum.org/2026/09/07/protocol-priorities",
         "https://pq.ethereum.org/",
-        "https://eips.ethereum.org/EIPS/eip-8288",
-        "https://arxiv.org/abs/2603.28846"
+        "https://eips.ethereum.org/EIPS/eip-8288"
       ],
       "race": {
         "migration_target": {
           "date": "2029-12",
-          "basis": "EF Protocol cluster target for full PQ readiness (execution, consensus, data)"
+          "basis": "EF Protocol cluster target for full PQ readiness (execution, consensus, data); under Jan 2027 reassessment for potential acceleration."
         },
         "checkpoints": [
           {
@@ -47,10 +109,10 @@
             "source": "https://blog.ethereum.org/2026/09/07/protocol-priorities"
           },
           {
-            "label": "January 2027 reassessment keeps the December 2029 target",
+            "label": "January 2027 reassessment sets post-Dec-2026 PQ timeline",
             "due": "2027-01",
             "status": "pending",
-            "evidence": "EF treats the date as non-negotiable until this review with outside experts.",
+            "evidence": "EF treats December 2029 as non-negotiable until this review; researchers are now pushing to compress to hash-based PQAI sooner.",
             "source": "https://blog.ethereum.org/2026/09/07/protocol-priorities"
           },
           {
@@ -70,19 +132,19 @@
         ],
         "governance_flags": [
           {
-            "label": "Design dispute",
+            "label": "BLS12-381 validator exposure",
             "state": "warning",
-            "detail": "Vitalik's Oct 19 2026 support for EIP-8288 (no new precompiles) contradicts the roadmap's precompile milestone."
+            "detail": "Staking consensus relies on BLS12-381 pairings alongside exposed ECDSA accounts — higher near-term surface if classical ECC/pairing attacks improve."
           },
           {
-            "label": "Fork cadence",
+            "label": "Design & fork cadence",
             "state": "warning",
-            "detail": "Linear fork shipping cannot meet the 2029 date by the EF's own math; it needs parallel fork work and more contributors."
+            "detail": "EIP-8288 vs precompiles remains active, and linear fork shipping cannot hit 2029 without parallel fork execution."
           },
           {
-            "label": "Dormant-ETH policy",
+            "label": "Hash-based diversity",
             "state": "clear",
-            "detail": "No freeze proposal on the table. Precedent cuts both ways: the Parity-recovery EIP-999 was withdrawn."
+            "detail": "EF is pursuing hash-based signatures (leanSig / Keccak-256) rather than betting solely on structured lattices."
           }
         ]
       }
@@ -91,42 +153,45 @@
       "name": "Bitcoin",
       "ticker": "BTC",
       "status": "discussed",
-      "detail": "BIP-360 (P2MR, Pay-to-Merkle-Root — Taproot without the key-path spend; formerly P2QRH) merged as a draft Feb 2026; no activation plan or date. BIP-361 (Lopp et al., legacy-signature sunset/freeze) is a draft. Hash-based address types (P2PKH/P2WPKH) protect unspent outputs until first spend; Taproot (P2TR) outputs expose the key on-chain. Oct 2026: Justin Drake's 'bunker mode' call urges migrating exposed-key funds to fresh hash-protected addresses. Oct 13 2026: Coinbase (custodian of ~5% of BTC) published recommendations, framed as 'input to an open discussion' — start now, P2MR/P2TRv2 output containers, a staged 1-of-2 hybrid (classical or PQ key) spend path, a stateless PQ option, MPC-friendly schemes for custodians; dormant-coin policy handled separately, no position taken. Oct 15 2026: Google demonstrated magic state cultivation on hardware. Google's March 2026 ECDLP-256 estimate depends on cultivation and concludes that on fast-clock machines on-spend (mempool) attacks arrive at essentially the same time as at-rest attacks — so hash-protected outputs are exposed at first spend, and the exposed-key total is a floor, not a ceiling.",
-      "last_activity": "2026-10",
-      "exposure": "~6-6.9M BTC (~31% of supply) behind exposed public keys — reused addresses, spent-from addresses, P2PK, and Taproot (CoinDesk, Europol, Oct 2026)",
+      "detail": "BIP-360 (P2MR, Pay-to-Merkle-Root — Taproot without key-path spend) and BIP-361 (legacy-signature sunset/freeze) remain Draft with no activation parameters or Bitcoin Core merge. Hash-based address types (P2PKH/P2WPKH) hide public keys until first spend; Taproot (P2TR) and reused addresses expose keys on-chain. Following CIRG Statement 1's lattice warning, hash-based signature candidates (e.g. SHRINCS) gained momentum over lattice schemes, but governance consensus remains the bottleneck.",
+      "last_activity": "2026-12",
+      "exposure": "~6-6.9M BTC (~31% of supply) behind exposed secp256k1 public keys — reused addresses, P2PK, and Taproot. Vulnerable to both quantum and any practical classical ECDLP speedup.",
       "watch": [
-        "BIP-360 activation path",
-        "Consensus on migration approach",
-        "Custodian cold-storage key rotation",
-        "Coinbase's 1-of-2 hybrid spend path appears in a BIP or Bitcoin Core PR",
-        "A PQ signature BIP (e.g. SHRINCS) selects an MPC-compatible scheme custodians can run",
-        "Coinbase or ETF sponsors publish a dated custody-key migration plan"
+        "BIP-360 leaves Draft status and gets a Bitcoin Core activation PR",
+        "A hash-based PQ signature scheme (e.g. SHRINCS) receives a BIP number",
+        "Custodians rotate exposed cold-storage keys to fresh unspent hash-protected outputs",
+        "Rough consensus on dormant-coin (BIP-361 freeze) policy"
+      ],
+      "sources": [
+        "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki",
+        "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki",
+        "https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md"
       ],
       "race": {
         "migration_target": {
           "date": null,
-          "basis": "No activation plan. BIP-361 Phase A would start ~3 years (160,000 blocks) after an activation that has no date."
+          "basis": "No activation plan. BIP-360 and BIP-361 remain Draft; BIP-361 Phase A starts ~3 years (160,000 blocks) after an activation that has no date."
         },
         "checkpoints": [
           {
             "label": "A PQ signature scheme gets a BIP number (e.g. SHRINCS)",
             "due": "2027-12",
             "status": "pending",
-            "evidence": "SHRINCS draft published by Blockstream Aug 27 2026; hash-based, ~324–580 byte signatures; no BIP number or completed security proof.",
+            "evidence": "SHRINCS hash-based draft published Aug 2026 (~324-580B sigs); no BIP number or completed security proof.",
             "source": "https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md"
           },
           {
             "label": "P2MR (BIP-360) merged into Bitcoin Core with activation parameters",
             "due": "2028-12",
             "status": "pending",
-            "evidence": "BIP-360 merged as Draft Feb 11 2026; no Core PR with activation parameters and no miner signaling.",
+            "evidence": "BIP-360 remains Status: Draft (v0.12.1); no Core PR with activation parameters or miner signaling.",
             "source": "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki"
           },
           {
             "label": "Rough consensus on dormant-coin (freeze) policy",
             "due": "2028-12",
             "status": "pending",
-            "evidence": "BIP-361 (Lopp et al.) proposes a staged sunset; Adam Back opposes a forced freeze; Coinbase wants the question handled separately.",
+            "evidence": "BIP-361 (Lopp et al.) proposes a staged sunset; sharp opposition to forced freezes remains unresolved.",
             "source": "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki"
           },
           {
@@ -141,23 +206,23 @@
           {
             "label": "Freeze-or-not dispute",
             "state": "warning",
-            "detail": "The main blocker is whether to freeze unmigrated coins, not the cryptography. No resolution path yet."
+            "detail": "Social consensus on freezing unmigrated coins is the primary blocker, not the underlying hash-based math."
           },
           {
             "label": "Funding",
             "state": "clear",
-            "detail": "Bitcoin Security Consortium (BlackRock, Fidelity, Coinbase and others) pledged $15M over three years in Jul 2026."
+            "detail": "Bitcoin Security Consortium pledged $15M over three years in Jul 2026."
           },
           {
             "label": "Chain-split threat",
             "state": "clear",
-            "detail": "No competing client or fork announced over the quantum question."
+            "detail": "No competing client or fork announced over the PQ upgrade question."
           }
         ],
         "projection": {
           "best_case_activation_years": 1,
           "protection_lag_years": 5,
-          "basis": "Best case for Bitcoin: a PQ soft fork activates within 1 year of today, faster than Taproot (~22 months from BIP publication to activation). Network-level protection then follows BIP-361: Phase A at ~3 years, Phase B (legacy spends locked behind a rescue protocol) 2 years later.",
+          "basis": "Opponent-generous best case: a PQ soft fork activates within 1 year of today (faster than Taproot's ~22 months), followed by BIP-361's 5-year phase-out (Phase A at ~3 years, Phase B legacy lock 2 years later).",
           "sources": [
             "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki"
           ]
@@ -165,58 +230,63 @@
       }
     },
     {
-      "name": "Solana",
-      "ticker": "SOL",
-      "status": "not_acknowledged",
-      "detail": "No public PQC roadmap or discussion.",
-      "last_activity": null,
-      "exposure": "All validator and user public keys on-chain",
+      "name": "Starknet",
+      "ticker": "STRK",
+      "status": "planned",
+      "detail": "StarkWare proposed a quantum-resistant 'vault' Layer 1 settlement option on Dec 3, 2026 (targeting Q1 2027, subject to STRK governance vote) using hash-based signatures, withdrawal delays, and guardian cancellation. Native STARK proofs are already hash-based and quantum-resistant; account signatures are the remaining migration piece.",
+      "last_activity": "2026-12",
+      "exposure": "STARK validity proofs are hash-based (PQ-safe), but current L1 settlement (Ethereum) and standard account signatures rely on elliptic curves.",
       "watch": [
-        "Any official acknowledgment of quantum risk"
+        "STRK governance vote on proposed hash-based vault settlement layer",
+        "Q1 2027 launch of hash-based account signatures"
+      ],
+      "sources": [
+        "https://www.theblock.co/news/ecosystems/2026-12-03-starkware-pitches-quantum-resistant-vault-replace-ethereum-starknets-settlement-layer-449655"
       ]
     },
     {
       "name": "Algorand",
       "ticker": "ALGO",
       "status": "in_development",
-      "detail": "State proofs use Falcon (NIST PQC finalist). Partial PQC integration.",
+      "detail": "State proofs use Falcon (lattice-based NIST finalist). Partial PQC integration; transaction signatures remain Ed25519.",
       "last_activity": "2022-09",
-      "exposure": "Partial — state proofs are PQ-secure, transaction sigs are not",
+      "exposure": "Partial — state proofs are PQ-secure (lattice), transaction signatures are classical Ed25519.",
       "watch": [
-        "Full transaction signature migration to PQC"
-      ]
-    },
-    {
-      "name": "Cosmos",
-      "ticker": "ATOM",
-      "status": "not_acknowledged",
-      "detail": "No public PQC discussion in governance or development.",
-      "last_activity": null,
-      "exposure": "All public keys on-chain via IBC",
-      "watch": [
-        "Governance proposal mentioning PQC"
+        "Full transaction signature migration to PQC",
+        "Hash-based diversity alongside Falcon state proofs"
       ]
     },
     {
       "name": "Polkadot",
       "ticker": "DOT",
       "status": "discussed",
-      "detail": "Some research discussion in Web3 Foundation context.",
+      "detail": "Research discussion in Web3 Foundation context around post-quantum signatures; no dated mainnet migration plan.",
       "last_activity": "2024-03",
-      "exposure": "Validator and nominator keys on-chain",
+      "exposure": "Validator and nominator elliptic-curve keys on-chain.",
       "watch": [
-        "RFC or governance proposal for PQC migration"
+        "RFC or governance proposal with dated PQ migration milestones"
+      ]
+    },
+    {
+      "name": "Cosmos",
+      "ticker": "ATOM",
+      "status": "not_acknowledged",
+      "detail": "No formal Hub-wide PQC migration roadmap in governance.",
+      "last_activity": null,
+      "exposure": "secp256k1 and Ed25519 public keys exposed on-chain via IBC.",
+      "watch": [
+        "Governance proposal establishing PQ signature roadmap"
       ]
     },
     {
       "name": "Cardano",
       "ticker": "ADA",
       "status": "not_acknowledged",
-      "detail": "No formal PQC plan despite research-oriented development philosophy.",
+      "detail": "No formal dated PQC migration CIP despite research-oriented development philosophy.",
       "last_activity": null,
-      "exposure": "All public keys on-chain",
+      "exposure": "Ed25519 public keys exposed on-chain.",
       "watch": [
-        "CIP proposal for PQC"
+        "CIP proposal with dated PQ signature transition"
       ]
     }
   ]

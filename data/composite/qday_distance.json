@@ -1,38 +1,65 @@
 {
   "metadata": {
-    "last_updated": "2026-11-30"
+    "last_updated": "2026-12-04",
+    "model_version": "2.0-hardware-grounded"
   },
   "estimate": {
-    "low_years": 2,
-    "high_years": 4,
-    "midpoint_years": 2.6
+    "low_years": 4,
+    "high_years": 8,
+    "midpoint_years": 6.3,
+    "capability_index_pct": 50.2,
+    "raw_hardware_years": 6.3,
+    "fault_tolerance_floor_years": 4.0,
+    "floor_binding": false,
+    "sensitivity": {
+      "optimistic_roadmap_mid": 6.3,
+      "neutral_roadmap_mid": 7.5,
+      "conservative_roadmap_mid": 8.6
+    },
+    "assumptions": [
+      "15-year physics-to-CRQC baseline span scaled by remaining hardware capability gap (49.8% remaining).",
+      "Physical fault-tolerance floor of 4 yr at Tier 2/6 prevents calendar collapse without QEC breakthroughs.",
+      "Vendor roadmaps (avg 2029) are bounded to +/-15% adjustment (0.85x), never a countdown.",
+      "Classical/AI cryptanalysis threats are tracked separately and do not move the quantum hardware clock."
+    ]
+  },
+  "post_ai_horizon": {
+    "label": "Months to Quarters (Non-Quantum Path)",
+    "target_year": 2030,
+    "target_date": "2030-12-31",
+    "target_decimal_year": 2031.0,
+    "benchmark": "EO 14412 federal key-establishment mandate (2030-12-31) + Cloudflare 2027 full-PQ target + Dec 2026 NSA immediate-transition advisory",
+    "note": "Classical AI-assisted cryptanalysis does not wait for fault-tolerant quantum hardware. Measured separately from the hardware Q-Day window."
   },
   "components": {
     "factoring": {
       "weight": 0.25,
-      "current_bits": 21,
+      "current_bits": 5,
+      "current_value": 21,
       "target_bits": 2048,
-      "progress_pct": 39.9
+      "rsa_progress_pct": 21.1,
+      "ecdlp_current_bits": 6,
+      "ecdlp_target_bits": 256,
+      "ecdlp_progress_pct": 32.3,
+      "leading_ladder": "ECDLP",
+      "progress_pct": 32.3
     },
     "logical_qubits": {
       "weight": 0.25,
       "current": 96,
       "target": 4000,
-      "progress_pct": 55.2
-    },
-    "roadmap_consensus": {
-      "weight": 0.2,
-      "avg_target_year": 2029,
-      "years_out": 3
+      "ecdlp_target": 1500,
+      "progress_pct": 55.2,
+      "ecdlp_progress_pct": 62.5
     },
     "error_correction": {
-      "weight": 0.1,
+      "weight": 0.25,
       "below_threshold_demonstrated": true,
       "tier": 2,
       "max_tier": 6,
       "tier_label": "Fault-tolerant logical magic states",
       "score": 41.7,
-      "modifier": 0.8,
+      "floor_years": 4.0,
       "rungs": [
         {
           "id": "below_threshold",
@@ -41,10 +68,7 @@
           "status": "achieved",
           "date": "2024-12",
           "evidence": "Google Willow: distance-3 to 5 to 7 surface codes, logical error roughly halved at each step (Nature)",
-          "source": "https://blog.google/technology/research/google-willow-quantum-chip/",
-          "sources": [
-            "https://blog.google/technology/research/google-willow-quantum-chip/"
-          ]
+          "source": "https://blog.google/technology/research/google-willow-quantum-chip/"
         },
         {
           "id": "logical_magic_states",
@@ -67,10 +91,7 @@
           "status": "partial",
           "date": "2025-06",
           "evidence": "Quantinuum H1-1: break-even two-qubit logical non-Clifford gate (infidelity 2e-4) and the first circuit using a fully fault-tolerant universal gate set. Partial: shown in a small error-detecting code with post-selection, not a scalable error-correcting code",
-          "source": "https://arxiv.org/abs/2506.14688",
-          "sources": [
-            "https://arxiv.org/abs/2506.14688"
-          ]
+          "source": "https://arxiv.org/abs/2506.14688"
         },
         {
           "id": "algorithm_grade_magic",
@@ -79,8 +100,7 @@
           "status": "not_yet",
           "date": null,
           "evidence": "Best demonstrated as of Oct 2026: about 7e-5 (Quantinuum, 2025) and 1e-4 (Google cultivation, 2026). Shor-scale circuits need far lower error",
-          "source": null,
-          "sources": []
+          "source": null
         },
         {
           "id": "magic_fed_computation",
@@ -89,8 +109,7 @@
           "status": "not_yet",
           "date": null,
           "evidence": "No public demonstration found as of Oct 2026",
-          "source": null,
-          "sources": []
+          "source": null
         },
         {
           "id": "crqc_class",
@@ -99,17 +118,9 @@
           "status": "not_yet",
           "date": null,
           "evidence": "Not demonstrated",
-          "source": "https://arxiv.org/abs/2603.28846",
-          "sources": [
-            "https://arxiv.org/abs/2603.28846"
-          ]
+          "source": "https://arxiv.org/abs/2603.28846"
         }
       ]
-    },
-    "investment": {
-      "weight": 0.1,
-      "yoy_growth_pct": 12.1,
-      "accelerating": false
     },
     "divincenzo": {
       "weight": 0.1,
@@ -117,7 +128,20 @@
       "core_score": 15,
       "max_score": 15,
       "progress_pct": 100.0
+    },
+    "roadmap_consensus": {
+      "weight": 0.1,
+      "avg_target_year": 2029,
+      "years_out": 3,
+      "adjustment": 0.85,
+      "count": 6
+    },
+    "investment": {
+      "weight": 0.05,
+      "yoy_growth_pct": 12.1,
+      "accelerating": false,
+      "progress_pct": 58.1
     }
   },
-  "caveat": "This estimate reflects current trajectory. Quantum progress is nonlinear -- breakthroughs can compress timelines rapidly."
+  "caveat": "Hardware Q-Day reflects demonstrated quantum capability gaps with a physical fault-tolerance floor. AI-assisted classical cryptanalysis is tracked separately \u2014 breakthroughs can compress cryptographic timelines without waiting for quantum hardware."
 }

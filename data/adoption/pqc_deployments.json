@@ -1,28 +1,175 @@
 {
   "metadata": {
-    "last_updated": "2026-02-26",
-    "source": "Product blogs, security advisories, changelogs",
-    "note": "Edit to add new PQC deployments. Push to trigger rebuild."
+    "last_updated": "2026-12-03",
+    "source": "Vendor technical documentation, release notes, security advisories",
+    "note": "Tracks both PQC deployment AND crypto-agility/hybrid defense (CIRG Statement 1 warns against relying solely on unhybridized structured lattices). Run scripts/sync_docs_data.py after edits."
   },
   "deployments": [
-    { "entity": "Chrome", "category": "browser", "status": "deployed", "standard": "ML-KEM (X25519Kyber768)", "date": "2024-08", "note": "Hybrid PQ TLS enabled by default" },
-    { "entity": "Firefox", "category": "browser", "status": "deployed", "standard": "ML-KEM", "date": "2024-11", "note": "Firefox 132+" },
-    { "entity": "Edge", "category": "browser", "status": "deployed", "standard": "ML-KEM", "date": "2024-08", "note": "Via Chromium" },
-    { "entity": "Safari", "category": "browser", "status": "in_development", "standard": "ML-KEM", "date": null, "note": "WebKit support in progress" },
-
-    { "entity": "Signal", "category": "messaging", "status": "deployed", "standard": "PQXDH (ML-KEM)", "date": "2023-09", "note": "First major messenger with PQC" },
-    { "entity": "iMessage", "category": "messaging", "status": "deployed", "standard": "PQ3 (ML-KEM)", "date": "2024-02", "note": "iOS 17.4+" },
-    { "entity": "WhatsApp", "category": "messaging", "status": "not_started", "standard": null, "date": null, "note": "No public PQC plans" },
-
-    { "entity": "Cloudflare", "category": "cloud", "status": "deployed", "standard": "ML-KEM", "date": "2024-09", "note": "PQ TLS for all customers" },
-    { "entity": "AWS", "category": "cloud", "status": "deployed", "standard": "ML-KEM (s2n-tls, KMS)", "date": "2024-06", "note": "KMS and TLS endpoints" },
-    { "entity": "GCP", "category": "cloud", "status": "deployed", "standard": "ML-KEM", "date": "2024-06", "note": "Cloud KMS with PQ AEAD" },
-    { "entity": "Azure", "category": "cloud", "status": "in_development", "standard": "ML-KEM", "date": null, "note": "Azure Key Vault PQC preview" },
-
-    { "entity": "iOS", "category": "os", "status": "deployed", "standard": "ML-KEM", "date": "2024-03", "note": "iMessage PQ3 in iOS 17.4" },
-    { "entity": "Android", "category": "os", "status": "in_development", "standard": "ML-KEM", "date": null, "note": "Chrome on Android has PQ TLS" },
-    { "entity": "Windows", "category": "os", "status": "in_development", "standard": "ML-KEM", "date": null, "note": "SymCrypt library support" },
-    { "entity": "Linux", "category": "os", "status": "deployed", "standard": "ML-KEM, ML-DSA", "date": "2024-10", "note": "liboqs + OpenSSL integration" }
+    {
+      "entity": "Chrome",
+      "category": "browser",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ (Default)",
+      "crypto_agility": "Hybrid ECC+Lattice (X25519MLKEM768)",
+      "standard": "X25519MLKEM768 (FIPS 203)",
+      "date": "2024-08",
+      "note": "Hybrid PQ TLS 1.3 enabled by default; migrated from draft Kyber to NIST ML-KEM-768.",
+      "source": "https://chromestatus.com/feature/5257822742249472"
+    },
+    {
+      "entity": "Firefox",
+      "category": "browser",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ (Default)",
+      "crypto_agility": "Hybrid ECC+Lattice (X25519MLKEM768)",
+      "standard": "X25519MLKEM768 (FIPS 203)",
+      "date": "2024-11",
+      "note": "Enabled by default since Firefox 132+.",
+      "source": "https://www.mozilla.org/en-US/firefox/132.0/releasenotes/"
+    },
+    {
+      "entity": "Edge",
+      "category": "browser",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ (Default)",
+      "crypto_agility": "Hybrid ECC+Lattice (X25519MLKEM768)",
+      "standard": "X25519MLKEM768 (FIPS 203)",
+      "date": "2024-08",
+      "note": "Enabled by default via Chromium TLS stack.",
+      "source": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-relnote-stable-channel"
+    },
+    {
+      "entity": "Safari / Apple OS",
+      "category": "browser",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ (Default)",
+      "crypto_agility": "Hybrid ECC+Lattice + CryptoKit ML-KEM/ML-DSA",
+      "standard": "X25519MLKEM768 (FIPS 203)",
+      "date": "2026-09",
+      "note": "TLS 1.3 X25519MLKEM768 enabled by default in URLSession/Network framework and Safari (iOS 26 / macOS).",
+      "source": "https://support.apple.com/en-us/122756"
+    },
+    {
+      "entity": "Signal",
+      "category": "messaging",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ (Default)",
+      "crypto_agility": "Hybrid ECC+Lattice (PQXDH)",
+      "standard": "PQXDH (ML-KEM-1024)",
+      "date": "2023-09",
+      "note": "First major messenger with hybrid PQ key agreement (uses ML-KEM-1024 highest NIST level).",
+      "source": "https://signal.org/blog/pqxdh/"
+    },
+    {
+      "entity": "iMessage",
+      "category": "messaging",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ (Default)",
+      "crypto_agility": "Hybrid ECC+Lattice + PQ Ratchet (PQ3)",
+      "standard": "PQ3 (ML-KEM-1024)",
+      "date": "2024-02",
+      "note": "Continuous PQ rekeying in iOS 17.4+.",
+      "source": "https://security.apple.com/blog/imessage-pq3/"
+    },
+    {
+      "entity": "WhatsApp",
+      "category": "messaging",
+      "status": "not_started",
+      "deployment_mode": "Classical Only",
+      "crypto_agility": "None announced",
+      "standard": null,
+      "date": null,
+      "note": "No public PQ end-to-end key exchange deployment announced.",
+      "source": null
+    },
+    {
+      "entity": "Cloudflare",
+      "category": "cloud",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ + 2027 Full-PQ Target",
+      "crypto_agility": "Hybrid TLS now; Q1 2027 Merkle Tree Certs (hash-based); Q2 2027 PQ TLS/SSH/JWT",
+      "standard": "X25519MLKEM768 + MTCs (2027)",
+      "date": "2026-12",
+      "note": "Dec 3, 2026: pulled full post-quantum deadline up 2 years (2029 -> end of 2027); 73% of human browser traffic already PQ-encrypted.",
+      "source": "https://blog.cloudflare.com/project-quantum-leap"
+    },
+    {
+      "entity": "AWS",
+      "category": "cloud",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ (Default on KMS/s2n)",
+      "crypto_agility": "Hybrid ECC+Lattice (s2n-tls, KMS)",
+      "standard": "X25519MLKEM768 (FIPS 203)",
+      "date": "2024-06",
+      "note": "Hybrid PQ TLS on KMS, ACM, Secrets Manager, and s2n-tls; signer of Dec 3 joint PQC statement.",
+      "source": "https://aws.amazon.com/security/post-quantum-cryptography/"
+    },
+    {
+      "entity": "GCP",
+      "category": "cloud",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ (Default on Edge/KMS)",
+      "crypto_agility": "Hybrid ECC+Lattice + KMS ML-DSA/SLH-DSA",
+      "standard": "X25519MLKEM768, ML-DSA, SLH-DSA",
+      "date": "2024-06",
+      "note": "Google edge negotiates X25519MLKEM768 by default; Cloud KMS supports hash-based SLH-DSA alongside lattices.",
+      "source": "https://cloud.google.com/kms/docs/algorithms"
+    },
+    {
+      "entity": "Azure",
+      "category": "cloud",
+      "status": "in_development",
+      "deployment_mode": "Preview / Opt-in",
+      "crypto_agility": "SymCrypt ML-KEM/ML-DSA rollout",
+      "standard": "ML-KEM, ML-DSA",
+      "date": null,
+      "note": "Key Vault and SymCrypt PQC previews; Microsoft signed Dec 3 joint PQC statement.",
+      "source": "https://techcommunity.microsoft.com/blog/microsoft-security-blog/preparing-for-a-post-quantum-future-with-tls-in-windows/4572619"
+    },
+    {
+      "entity": "Windows",
+      "category": "os",
+      "status": "testing",
+      "deployment_mode": "Hybrid PQ (Opt-in via Policy)",
+      "crypto_agility": "Hybrid ECC+Lattice in Schannel TLS 1.3",
+      "standard": "X25519MLKEM768 (Win 11 24H2+ / Server 2025)",
+      "date": "2026-07",
+      "note": "Shipped in Win 11 24H2+ and Server 2025 Schannel TLS 1.3 via mid-2026 updates; requires explicit Group Policy/registry enablement (not default-on yet).",
+      "source": "https://techcommunity.microsoft.com/blog/post-quantum-crypto-tech-blog/windows-tls-1-3-and-post-quantum-crypto-faq/4556389"
+    },
+    {
+      "entity": "iOS / macOS",
+      "category": "os",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ (Default)",
+      "crypto_agility": "Hybrid TLS + PQ3 + CryptoKit",
+      "standard": "X25519MLKEM768, PQ3",
+      "date": "2026-09",
+      "note": "System-wide hybrid PQ TLS in URLSession/Network plus iMessage PQ3.",
+      "source": "https://support.apple.com/en-us/122756"
+    },
+    {
+      "entity": "Android",
+      "category": "os",
+      "status": "in_development",
+      "deployment_mode": "Browser Default / OS Rollout",
+      "crypto_agility": "BoringSSL + Conscrypt Mainline modules",
+      "standard": "X25519MLKEM768",
+      "date": null,
+      "note": "Chrome on Android has PQ TLS by default; OS-level Conscrypt/BoringSSL rollout progressing via Mainline.",
+      "source": null
+    },
+    {
+      "entity": "Linux",
+      "category": "os",
+      "status": "deployed",
+      "deployment_mode": "Hybrid PQ (OpenSSL 3.5+ / liboqs)",
+      "crypto_agility": "Hybrid ECC+Lattice + SLH-DSA (hash-based)",
+      "standard": "ML-KEM, ML-DSA, SLH-DSA",
+      "date": "2025-04",
+      "note": "Native ML-KEM, ML-DSA, and hash-based SLH-DSA in OpenSSL 3.5+ and modern distros.",
+      "source": "https://www.openssl.org/blog/blog/2025/04/08/openssl-3.5-final/"
+    }
   ],
   "categories": ["browser", "messaging", "cloud", "os"],
   "statuses": ["not_started", "in_development", "testing", "deployed"]
