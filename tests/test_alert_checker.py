@@ -86,6 +86,11 @@ class AlertCheckerTest(unittest.TestCase):
             with open(rec_path, "w", encoding="utf-8") as f:
                 json.dump(rec, f)
 
+            # Clear live CIRG signal as well so zero ORANGE AI evidence remains
+            cirg_path = os.path.join(tmp, "data", "live_signals", "cirg.json")
+            with open(cirg_path, "w", encoding="utf-8") as f:
+                json.dump({"metadata": {"last_updated": "2026-12-03"}, "statement_count": 0, "statements": []}, f)
+
             # Mark EO 14412 non-enforceable so Policy flips back to YELLOW
             pol_path = os.path.join(tmp, "data", "policy", "mandates.json")
             with open(pol_path, encoding="utf-8") as f:
