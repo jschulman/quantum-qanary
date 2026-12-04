@@ -236,17 +236,33 @@ a:hover { text-decoration: underline; }
 .triggered-timeline { display: flex; flex-direction: column; gap: 10px; }
 .triggered-item {
   display: grid;
-  grid-template-columns: 78px 66px 1fr;
-  gap: 10px;
+  grid-template-columns: 84px 76px minmax(0, 1fr);
+  gap: 12px;
   align-items: start;
   font-size: 0.84rem;
-  padding: 8px 10px;
+  padding: 10px 12px;
   background: var(--surface);
   border-radius: var(--radius-sm);
   border: 1px solid rgba(36, 52, 79, 0.75);
 }
-.triggered-date { font-family: var(--mono); font-size: 0.76rem; color: var(--text-muted); }
-.triggered-event { color: #e2e8f0; }
+.triggered-item.milestone-item,
+#milestoneTimeline .triggered-item {
+  grid-template-columns: 74px 134px minmax(0, 1fr);
+  gap: 14px;
+}
+.triggered-item .level-badge {
+  justify-self: start;
+  width: fit-content;
+  margin-top: 1px;
+}
+.triggered-date {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding-top: 2px;
+}
+.triggered-event { color: #e2e8f0; min-width: 0; overflow-wrap: break-word; }
 .triggered-meta { display: block; font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
 
 .watch-items { display: flex; flex-direction: column; gap: 8px; }
@@ -261,6 +277,7 @@ a:hover { text-decoration: underline; }
   border: 1px solid rgba(36, 52, 79, 0.75);
   color: var(--text-muted);
 }
+.watch-item .level-badge { flex-shrink: 0; margin-top: 1px; }
 .watch-track-tag { font-family: var(--mono); font-size: 0.66rem; color: var(--text-dim); text-transform: uppercase; display: block; margin-top: 2px; }
 
 .toggle-btn {
@@ -671,7 +688,17 @@ a:hover { text-decoration: underline; }
   .container { padding: 0 14px; }
   .site-title { font-size: 1.45rem; }
   .track-grid, .components-detail, .mosca-inputs, .roadmap-targets, .footer-grid { grid-template-columns: 1fr; }
-  .triggered-item { grid-template-columns: 1fr; gap: 4px; }
+  .triggered-item,
+  .triggered-item.milestone-item,
+  #milestoneTimeline .triggered-item {
+    grid-template-columns: auto 1fr;
+    row-gap: 6px;
+    column-gap: 10px;
+    align-items: center;
+  }
+  .triggered-item .triggered-date { padding-top: 0; }
+  .triggered-item .level-badge { margin-top: 0; }
+  .triggered-item .triggered-event { grid-column: 1 / -1; }
   .qday-number { font-size: 2.1rem; }
   .ai-horizon-number { font-size: 1.7rem; }
 }

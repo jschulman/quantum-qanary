@@ -720,7 +720,7 @@
     function draw(all) {
       var slice = all ? ms : ms.slice(0, 8);
       el.innerHTML = slice.map(function (m) {
-        return '<div class="triggered-item">'
+        return '<div class="triggered-item milestone-item">'
           + '<span class="triggered-date">' + escapeHtml(m.date) + "</span>"
           + '<span class="level-badge badge-NEUTRAL">' + escapeHtml(m.category) + "</span>"
           + '<div class="triggered-event"><strong>' + escapeHtml(m.event) + '</strong><span class="triggered-meta">' + escapeHtml(m.significance || "") + "</span></div>"
