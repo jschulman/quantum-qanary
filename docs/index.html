@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐦</text></svg>">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Quantum Qanary — Monitoring the Quantum Threat to Cryptography</title>
-  <meta name="description" content="Real-time dashboard tracking quantum computing progress toward breaking cryptography (Q-Day). Alert levels, hardware milestones, PQC adoption, and threat timeline.">
+  <title>The Quantum Qanary — Quantum &amp; AI Cryptographic Threat Monitor</title>
+  <meta name="description" content="Evidence-driven public dashboard tracking quantum computing hardware, AI-assisted classical cryptanalysis, post-quantum crypto-agility, and blockchain migration races.">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 </head>
@@ -14,132 +14,181 @@
   <!-- ===== HEADER ===== -->
   <header class="site-header">
     <div class="container">
-      <div class="header-content">
-        <h1 class="site-title"><span class="canary-icon">&#x1F426;</span> The Quantum Qanary</h1>
-        <p class="site-subtitle">Monitoring the quantum threat to cryptography</p>
-        <p class="last-updated" id="lastUpdated">Last updated: loading...</p>
+      <div class="header-inner">
+        <div class="brand-block">
+          <h1 class="site-title"><span class="canary-icon" aria-hidden="true">&#x1F426;</span> The Quantum Qanary</h1>
+          <p class="site-subtitle">Monitoring quantum and AI-driven threats to cryptography &mdash; observable milestones, computed labels, zero hype.</p>
+        </div>
+        <div class="header-meta">
+          <span class="freshness-pill" id="lastUpdated">Last updated: loading...</span>
+          <a class="methodology-pill" href="https://github.com/jschulman/quantum-qanary/blob/main/METHODOLOGY.md" target="_blank" rel="noopener">Methodology &rarr;</a>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- ===== ALERT STATUS HERO ===== -->
+  <!-- ===== STICKY SECTION NAV ===== -->
+  <nav class="section-nav" aria-label="Dashboard sections">
+    <div class="container nav-inner">
+      <a href="#heroAlert">Alert Status</a>
+      <a href="#telemetrySection">Live Telemetry</a>
+      <a href="#qdaySection">Threat Horizon</a>
+      <a href="#laddersSection">Ladders &amp; AI</a>
+      <a href="#raceSection">Migration Race</a>
+      <a href="#defenseSection">Defensive Readiness</a>
+      <a href="#hardwareSection">Hardware</a>
+      <a href="#signalsSection">Context Signals</a>
+      <a href="#moscaSection">Mosca Calculator</a>
+    </div>
+  </nav>
+
+  <!-- ===== MULTI-TRACK ALERT HERO ===== -->
   <section class="hero-alert" id="heroAlert">
     <div class="container">
-      <div class="alert-grid">
-        <div class="traffic-light-wrap">
-          <div class="traffic-light">
-            <div class="light light-green" data-level="GREEN">
-              <span class="light-inner"></span>
-            </div>
-            <div class="light light-yellow" data-level="YELLOW">
-              <span class="light-inner"></span>
-            </div>
-            <div class="light light-orange" data-level="ORANGE">
-              <span class="light-inner"></span>
-            </div>
-            <div class="light light-red" data-level="RED">
-              <span class="light-inner"></span>
+      <div class="hero-top">
+        <div class="alert-primary">
+          <div class="traffic-light-wrap">
+            <div class="traffic-light" aria-label="Overall alert level">
+              <div class="light light-green" data-level="GREEN"><span class="light-inner"></span></div>
+              <div class="light light-yellow" data-level="YELLOW"><span class="light-inner"></span></div>
+              <div class="light light-orange" data-level="ORANGE"><span class="light-inner"></span></div>
+              <div class="light light-red" data-level="RED"><span class="light-inner"></span></div>
             </div>
           </div>
+          <div class="alert-info">
+            <div class="alert-kicker">OVERALL COMPUTED STATUS (MAX ACROSS 3 TRACKS)</div>
+            <div class="alert-level-label" id="alertLevelLabel">Loading...</div>
+            <div class="alert-level-desc" id="alertLevelDesc"></div>
+          </div>
         </div>
-        <div class="alert-info">
-          <div class="alert-level-label" id="alertLevelLabel">Loading...</div>
-          <div class="alert-level-desc" id="alertLevelDesc"></div>
-        </div>
+        <div class="track-grid" id="trackGrid"></div>
       </div>
 
-      <div class="triggered-section">
-        <h3 class="section-subhead">Triggered Milestones</h3>
-        <div class="triggered-timeline" id="triggeredTimeline"></div>
-      </div>
+      <div class="hero-details-grid">
+        <div class="triggered-panel">
+          <div class="panel-header-row">
+            <h3 class="section-subhead">Triggered Milestones</h3>
+            <span class="panel-count" id="triggeredCount"></span>
+          </div>
+          <div class="triggered-timeline" id="triggeredTimeline"></div>
+          <button type="button" class="toggle-btn" id="triggeredToggle" aria-expanded="false" hidden></button>
+        </div>
 
-      <div class="watch-section">
-        <h3 class="section-subhead">Watch Items</h3>
-        <div class="watch-items" id="watchItems"></div>
+        <div class="watch-panel">
+          <div class="panel-header-row">
+            <h3 class="section-subhead">Active Watch Items</h3>
+            <span class="panel-count" id="watchCount"></span>
+          </div>
+          <div class="watch-items" id="watchItems"></div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ===== Q-DAY DISTANCE ===== -->
+  <!-- ===== LIVE PUBLIC TELEMETRY STRIP ===== -->
+  <section class="section section-compact" id="telemetrySection">
+    <div class="container">
+      <div class="section-head-row">
+        <div>
+          <h2 class="section-title">Live Public Telemetry</h2>
+          <p class="section-desc">Automated daily probes of public cryptographic disclosures, edge PQ TLS handshakes, and Bitcoin PQ governance status.</p>
+        </div>
+      </div>
+      <div class="telemetry-grid" id="telemetryGrid"></div>
+    </div>
+  </section>
+
+  <!-- ===== DUAL-TRACK THREAT HORIZON ===== -->
   <section class="section" id="qdaySection">
     <div class="container">
-      <h2 class="section-title">Q-Day Distance Estimate</h2>
-      <div class="qday-hero">
-        <div class="qday-number" id="qdayNumber">--</div>
-        <div class="qday-label">Estimated years to cryptographically relevant quantum computing</div>
+      <h2 class="section-title">Dual-Track Threat Horizon</h2>
+      <p class="section-desc">Quantum hardware timelines and classical AI-assisted cryptanalysis move on separate clocks. Neither is hidden behind the other.</p>
+
+      <div class="horizon-grid">
+        <div class="horizon-card horizon-quantum">
+          <div class="horizon-kicker">TRACK 1 &middot; HARDWARE-GROUNDED Q-DAY WINDOW</div>
+          <div class="qday-number" id="qdayNumber">--</div>
+          <div class="qday-label" id="qdayMeta">Estimated years to a Cryptographically Relevant Quantum Computer (CRQC)</div>
+          <div class="horizon-badges" id="qdayBadges"></div>
+          <div class="assumptions-box" id="qdayAssumptions"></div>
+        </div>
+
+        <div class="horizon-card horizon-ai">
+          <div class="horizon-kicker">TRACK 2 &middot; AI &amp; CLASSICAL COMPRESSION HORIZON</div>
+          <div class="ai-horizon-number" id="aiHorizonNumber">Months &ndash; Quarters</div>
+          <div class="qday-label" id="aiHorizonMeta">Non-quantum cryptanalysis does not wait for fault-tolerant qubits</div>
+          <div class="ai-horizon-body" id="aiHorizonBody"></div>
+        </div>
       </div>
+
+      <h3 class="subsection-title mt-lg">Quantum Hardware Capability Breakdown</h3>
       <div class="components-bar" id="componentsBar"></div>
       <div class="components-detail" id="componentsDetail"></div>
       <p class="caveat-text" id="caveatText"></p>
     </div>
   </section>
 
-  <!-- ===== CANARY LADDERS ===== -->
+  <!-- ===== CANARY LADDERS & TIERED AI CRYPTANALYSIS ===== -->
   <section class="section" id="laddersSection">
     <div class="container">
       <h2 class="section-title">Canary Ladders</h2>
+      <p class="section-desc">Genuine quantum hardware records only (true bit-lengths: 21 = 5-bit integer). Classical and AI breakthroughs are tracked in the tiered register below.</p>
       <div class="ladders-grid">
         <div class="ladder-card">
           <h3 class="ladder-title">RSA Factoring Ladder</h3>
-          <p class="ladder-subtitle">Quantum factoring milestones toward breaking RSA-2048</p>
+          <p class="ladder-subtitle">Quantum Shor's milestones toward RSA-2048</p>
           <div class="ladder" id="rsaLadder"></div>
           <div class="classical-context" id="classicalContext"></div>
         </div>
         <div class="ladder-card">
           <h3 class="ladder-title">ECDLP Ladder</h3>
-          <p class="ladder-subtitle">Quantum progress toward breaking elliptic curve cryptography</p>
+          <p class="ladder-subtitle">Quantum progress toward 256-bit elliptic curves</p>
           <div class="ladder" id="ecdlpLadder"></div>
-          <div class="classical-context" id="aiCryptanalysis"></div>
         </div>
-        <div class="ladder-card" id="faultToleranceCard" hidden>
+        <div class="ladder-card" id="faultToleranceCard">
           <h3 class="ladder-title">Fault-Tolerance Ladder</h3>
-          <p class="ladder-subtitle">Tier drives the Q-Day error-correction term</p>
+          <p class="ladder-subtitle">Consecutive achieved rungs set the physical Q-Day floor</p>
           <div class="ladder" id="faultToleranceLadder"></div>
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- ===== MILESTONE TIMELINE ===== -->
-  <section class="section" id="timelineSection" hidden>
-    <div class="container">
-      <h2 class="section-title">Milestone Timeline</h2>
-      <div class="triggered-timeline" id="milestoneTimeline"></div>
-      <button type="button" class="milestone-toggle" id="milestoneToggle" aria-expanded="false" aria-controls="milestoneMore" hidden></button>
-    </div>
-  </section>
-
-  <!-- ===== HARDWARE PROGRESS ===== -->
-  <section class="section" id="hardwareSection">
-    <div class="container">
-      <h2 class="section-title">Hardware Progress</h2>
-      <p class="section-desc">Physical qubit counts over time across vendors. Target: ~4,000 logical qubits for RSA-2048.</p>
-      <div class="chart-wrap">
-        <canvas id="hardwareChart"></canvas>
+      <!-- Dedicated Evidentiary-Tiered AI & Classical Cryptanalysis Register -->
+      <div class="subsection mt-xl" id="aiRegisterSection">
+        <div class="section-head-row">
+          <div>
+            <h3 class="subsection-title">AI &amp; Classical Cryptanalysis Register (Evidentiary Tiered)</h3>
+            <p class="section-desc">Only Tier 1 official advisories, review groups, and confirmed breaks trigger automated alert levels. Unreviewed preprints and expert commentary are labeled explicitly.</p>
+          </div>
+          <div class="filter-pills" id="aiTierFilters" role="group" aria-label="Filter by evidence tier"></div>
+        </div>
+        <div class="ai-register-grid" id="aiRegisterGrid"></div>
       </div>
-      <div class="roadmap-targets" id="roadmapTargets"></div>
     </div>
   </section>
 
-  <!-- ===== DIVINCENZO SCORECARD ===== -->
-  <section class="section" id="divincenzoSection">
+  <!-- ===== MIGRATION RACE: SOLANA vs ETHEREUM vs BITCOIN ===== -->
+  <section class="section" id="raceSection">
     <div class="container">
-      <h2 class="section-title">DiVincenzo Scorecard</h2>
-      <p class="section-desc">The five DiVincenzo Criteria define hardware viability for fault-tolerant quantum computing. Each vendor is assessed on demonstrated capabilities.</p>
-      <div class="dv-scorecard" id="dvScorecard"></div>
-      <div class="dv-legend" id="dvLegend"></div>
+      <h2 class="section-title">Blockchain Migration Race: Solana vs Ethereum vs Bitcoin</h2>
+      <p class="section-desc">All three major chains rely on 256-bit elliptic curves (secp256k1 / Ed25519) and/or BLS12-381 pairings. Labels are computed automatically from printed assumptions against both the Quantum Hardware window and the 2030 Federal/Post-AI migration benchmark.</p>
+      <div id="migrationRace"></div>
     </div>
   </section>
 
   <!-- ===== DEFENSIVE READINESS ===== -->
   <section class="section" id="defenseSection">
     <div class="container">
-      <h2 class="section-title">Defensive Readiness</h2>
+      <h2 class="section-title">Defensive Readiness &amp; Crypto-Agility</h2>
 
-      <!-- PQC Adoption Matrix -->
+      <!-- PQC Adoption & Crypto-Agility Matrix -->
       <div class="subsection">
-        <h3 class="subsection-title">PQC Adoption Matrix</h3>
-        <p class="section-desc">Post-quantum cryptography deployment status across major platforms.</p>
+        <div class="section-head-row">
+          <div>
+            <h3 class="subsection-title">PQC Adoption &amp; Crypto-Agility Matrix</h3>
+            <p class="section-desc">Tracks both deployment status and defense-in-depth (hybrids + non-lattice/hash-based diversity, per CIRG Statement 1).</p>
+          </div>
+          <div class="filter-pills" id="pqcCategoryFilters" role="group" aria-label="Filter by category"></div>
+        </div>
         <div class="table-wrap">
           <table class="pqc-table" id="pqcTable">
             <thead>
@@ -147,7 +196,8 @@
                 <th>Entity</th>
                 <th>Category</th>
                 <th>Status</th>
-                <th>Standard</th>
+                <th>Deployment Mode</th>
+                <th>Crypto-Agility / Diversity</th>
                 <th>Date</th>
               </tr>
             </thead>
@@ -156,41 +206,86 @@
         </div>
       </div>
 
-      <!-- Blockchain PQC Status -->
-      <div class="subsection">
-        <h3 class="subsection-title">Blockchain PQC Status</h3>
-        <p class="section-desc">Quantum readiness of major blockchain networks.</p>
+      <!-- Blockchain PQC Status (8 chains, symmetric 2-column grid) -->
+      <div class="subsection mt-xl">
+        <h3 class="subsection-title">Blockchain PQC Readiness (8 Networks)</h3>
+        <p class="section-desc">Strict status progression: Not Acknowledged &rarr; Discussed &rarr; Planned &rarr; In Development &rarr; Testnet &rarr; Mainnet.</p>
         <div class="blockchain-grid" id="blockchainGrid"></div>
       </div>
 
-      <!-- Migration Race: BTC vs ETH -->
-      <div class="subsection">
-        <h3 class="subsection-title">Migration Race: Bitcoin vs Ethereum</h3>
-        <p class="section-desc">Both chains sign with secp256k1, so the same machine breaks both. What differs is whether each chain finishes its post-quantum migration before that machine exists. Checkpoints past their due date turn overdue automatically.</p>
-        <div id="migrationRace"></div>
+      <!-- Policy Mandates & Insurance Signals (previously hidden JSONs now live) -->
+      <div class="subsection mt-xl">
+        <h3 class="subsection-title">Policy Mandates, Advisories &amp; Cyber Insurance Watch</h3>
+        <div class="policy-insurance-grid">
+          <div class="info-card" id="policyCard"></div>
+          <div class="info-card" id="insuranceCard"></div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ===== CONTEXT SIGNALS ===== -->
+  <!-- ===== HARDWARE PROGRESS & DIVINCENZO ===== -->
+  <section class="section" id="hardwareSection">
+    <div class="container">
+      <h2 class="section-title">Hardware Progress &amp; Roadmaps</h2>
+      <p class="section-desc">Physical and logical qubit milestones over time. Targets: ~1,500 logical qubits for ECDLP-256; ~4,000 logical qubits for RSA-2048.</p>
+      <div class="chart-wrap">
+        <canvas id="hardwareChart"></canvas>
+      </div>
+      <h3 class="subsection-title mt-lg">Vendor &amp; Government Commitments</h3>
+      <div class="roadmap-targets" id="roadmapTargets"></div>
+
+      <div class="subsection mt-xl" id="divincenzoSection">
+        <h3 class="subsection-title">DiVincenzo Hardware Viability Scorecard</h3>
+        <p class="section-desc">The five core DiVincenzo criteria (plus two networking criteria) assessed across leading quantum platforms.</p>
+        <div class="dv-scorecard" id="dvScorecard"></div>
+        <div class="dv-legend" id="dvLegend"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MILESTONE TIMELINE ===== -->
+  <section class="section" id="timelineSection">
+    <div class="container">
+      <div class="section-head-row">
+        <div>
+          <h2 class="section-title">Milestone Timeline</h2>
+          <p class="section-desc">Chronological log of quantum hardware, standards, policy, and AI cryptanalysis milestones (newest first).</p>
+        </div>
+      </div>
+      <div class="triggered-timeline" id="milestoneTimeline"></div>
+      <button type="button" class="toggle-btn" id="milestoneToggle" aria-expanded="false" hidden></button>
+    </div>
+  </section>
+
+  <!-- ===== CONTEXT SIGNALS (3-CARD SYMMETRIC GRID) ===== -->
   <section class="section" id="signalsSection">
     <div class="container">
       <h2 class="section-title">Context Signals</h2>
-      <div class="charts-side-by-side">
+      <p class="section-desc">Macro capital flows, academic paper velocity, and open-source post-quantum library momentum.</p>
+      <div class="signals-grid">
         <div class="chart-card">
-          <h3 class="chart-title">Government & Private Funding</h3>
-          <p class="section-desc">Annual quantum computing investment by country (USD billions).</p>
+          <h3 class="chart-title">Government &amp; Private Funding</h3>
+          <p class="section-desc">Annual quantum investment by region (USD billions).</p>
           <div class="chart-wrap">
             <canvas id="fundingChart"></canvas>
           </div>
           <div class="funding-note" id="fundingNote"></div>
         </div>
         <div class="chart-card">
-          <h3 class="chart-title">Research Velocity</h3>
-          <p class="section-desc">Monthly arXiv paper counts by category.</p>
+          <h3 class="chart-title">Research Velocity (arXiv)</h3>
+          <p class="section-desc">Monthly paper counts across Shor, PQC, and QEC.</p>
           <div class="chart-wrap">
             <canvas id="arxivChart"></canvas>
           </div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Open-Source PQC Activity</h3>
+          <p class="section-desc">Monthly new GitHub PQC repositories &amp; flagship library stats.</p>
+          <div class="chart-wrap">
+            <canvas id="githubPqcChart"></canvas>
+          </div>
+          <div class="github-repo-strip" id="githubRepoStrip"></div>
         </div>
       </div>
     </div>
@@ -201,30 +296,35 @@
     <div class="container">
       <h2 class="section-title">Mosca's Theorem Calculator</h2>
       <div class="mosca-explainer">
-        <p>If your data needs to stay secret for <strong>X years</strong>, and migrating to post-quantum cryptography takes <strong>Y years</strong>, and quantum computers break current encryption in <strong>Z years</strong>... you need to start <strong>now</strong> if X + Y &gt; Z.</p>
+        <p>If your data needs to stay secret for <strong>X years</strong>, migrating to post-quantum / crypto-agile systems takes <strong>Y years</strong>, and a cryptographic break arrives in <strong>Z years</strong>, you are behind by <strong>(X + Y) &minus; Z</strong> whenever <strong>X + Y &gt; Z</strong>.</p>
       </div>
       <div class="mosca-calculator">
+        <div class="mosca-presets">
+          <span class="preset-label">Threat horizon preset:</span>
+          <button type="button" class="preset-btn" id="presetHardware">Hardware Q-Day (~6 yr)</button>
+          <button type="button" class="preset-btn" id="presetPostAi">Post-AI / EO 14412 (3 yr)</button>
+        </div>
         <div class="mosca-inputs">
           <div class="mosca-slider-group">
-            <label class="mosca-label">
-              Data shelf life (years)
+            <label class="mosca-label" for="shelfLifeSlider">
+              Data shelf life — X (years)
               <span class="mosca-value" id="shelfLifeValue">10</span>
             </label>
             <input type="range" id="shelfLifeSlider" min="1" max="30" value="10" class="mosca-range">
           </div>
           <div class="mosca-slider-group">
-            <label class="mosca-label">
-              Migration time (years)
+            <label class="mosca-label" for="migrationSlider">
+              Migration time — Y (years)
               <span class="mosca-value" id="migrationValue">3</span>
             </label>
             <input type="range" id="migrationSlider" min="1" max="10" value="3" class="mosca-range">
           </div>
           <div class="mosca-slider-group">
-            <label class="mosca-label">
-              Time to quantum threat (years)
+            <label class="mosca-label" for="threatSlider">
+              Time to cryptographic break — Z (years)
               <span class="mosca-value" id="threatValue">--</span>
             </label>
-            <input type="range" id="threatSlider" min="1" max="30" value="15" class="mosca-range">
+            <input type="range" id="threatSlider" min="1" max="30" value="6" class="mosca-range">
           </div>
         </div>
         <div class="mosca-result" id="moscaResult">
@@ -237,41 +337,40 @@
             <div class="mosca-bar-threat-line" id="moscaBarThreat"></div>
           </div>
           <div class="mosca-bar-labels">
-            <span class="mosca-bar-label label-shelf">Data shelf life</span>
-            <span class="mosca-bar-label label-migration">Migration</span>
-            <span class="mosca-bar-label label-threat">Quantum threat</span>
+            <span class="mosca-bar-label label-shelf">Data shelf life (X)</span>
+            <span class="mosca-bar-label label-migration">Migration (Y)</span>
+            <span class="mosca-bar-label label-threat">Threat horizon (Z)</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ===== METHODOLOGY & FOOTER ===== -->
+  <!-- ===== FOOTER ===== -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col">
           <h4>Methodology</h4>
-          <p><a href="METHODOLOGY.md">Read our full methodology</a> for how alert levels, Q-Day estimates, and risk components are calculated.</p>
+          <p><a href="https://github.com/jschulman/quantum-qanary/blob/main/METHODOLOGY.md" target="_blank" rel="noopener">Read our full methodology</a> for how multi-track alert levels, hardware-grounded Q-Day estimates, evidentiary tiers, and race projections are computed.</p>
         </div>
         <div class="footer-col">
-          <h4>Data Sources</h4>
+          <h4>Public Data Sources</h4>
           <ul class="footer-list">
-            <li>NIST Post-Quantum Cryptography standards</li>
-            <li>Vendor roadmaps (IBM, Google, Microsoft, Quantinuum)</li>
-            <li>Academic publications and arXiv pre-prints</li>
-            <li>Government funding announcements (US, EU, UK, JP, CN)</li>
-            <li>Product changelogs and security advisories</li>
+            <li>NIST FIPS 203/204/205 &amp; US EO 14412 / NSA / CISA / ONCD</li>
+            <li>Cryptography Incident Review Group (cirg.org) &amp; IACR ePrint</li>
+            <li>Direct TLS 1.3 PQ probes, Bitcoin BIPs, arXiv &amp; GitHub APIs</li>
+            <li>Peer-reviewed hardware papers &amp; vendor documentation</li>
           </ul>
         </div>
         <div class="footer-col">
           <h4>About</h4>
-          <p>Built by <strong>Jay Schulman</strong></p>
-          <p><a href="https://github.com/jschulman/quantum-qanary">GitHub Repository</a></p>
+          <p>Built by <strong>Jay Schulman</strong> as part of the Canaries evidence dashboards.</p>
+          <p><a href="https://github.com/jschulman/quantum-qanary" target="_blank" rel="noopener">GitHub Repository</a></p>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>The Quantum Qanary &mdash; Open-source quantum threat monitoring</p>
+        <p>The Quantum Qanary &mdash; Open-source quantum &amp; post-AI cryptographic threat monitoring. All data public.</p>
       </div>
     </div>
   </footer>

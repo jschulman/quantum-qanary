@@ -1,796 +1,491 @@
-/* ===================================================
-   The Quantum Qanary — Dashboard Logic
-   ES5-compatible. No arrow functions, const, let, or template literals.
-   =================================================== */
-
+/* The Quantum Qanary v2 — Dashboard Renderer (zero-build vanilla JS) */
 (function () {
   "use strict";
 
   var DATA_BASE = "data/";
-  var LEVEL_COLORS = {
-    GREEN: "#22c55e",
-    YELLOW: "#eab308",
-    ORANGE: "#f97316",
-    RED: "#ef4444"
-  };
 
-  var COMPONENT_COLORS = [
-    "#06b6d4",
-    "#8b5cf6",
-    "#f97316",
-    "#22c55e",
-    "#ef4444",
-    "#eab308"
-  ];
+  function $(id) { return document.getElementById(id); }
 
-  // ─────────────────────────────────────────
-  // Utility helpers
-  // ─────────────────────────────────────────
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function safeUrl(url) {
+    if (!url) return null;
+    var s = String(url).trim();
+    return /^https?:\/\//i.test(s) ? s : null;
+  }
+
+  function linkOrText(label, url) {
+    var safe = safeUrl(url);
+    return safe
+      ? '<a href="' + escapeHtml(safe) + '" target="_blank" rel="noopener">' + escapeHtml(label) + "</a>"
+      : escapeHtml(label);
+  }
+
   function fetchJSON(path) {
     return fetch(DATA_BASE + path).then(function (r) {
-      if (!r.ok) throw new Error("Failed to load " + path);
+      if (!r.ok) throw new Error("HTTP " + r.status + " for " + path);
       return r.json();
     });
   }
 
-  function $(id) {
-    return document.getElementById(id);
+  function safeFetch(path) {
+    return fetchJSON(path).catch(function (err) {
+      console.warn("Optional feed unavailable:", path, err);
+      return null;
+    });
   }
 
-  function escapeHtml(str) {
-    var div = document.createElement("div");
-    div.appendChild(document.createTextNode(str || ""));
-    return div.innerHTML;
+  function ymToYear(ym) {
+    if (!ym) return null;
+    var parts = String(ym).split("-");
+    var y = parseInt(parts[0], 10);
+    var m = parts[1] ? parseInt(parts[1], 10) : 1;
+    if (isNaN(y)) return null;
+    return y + (m - 1) / 12;
   }
 
-  function formatStatus(s) {
-    return (s || "").replace(/_/g, " ");
+  function levelBadge(level) {
+    var l = (level || "GREEN").toUpperCase();
+    return '<span class="level-badge badge-' + escapeHtml(l) + '">' + escapeHtml(l) + "</span>";
   }
 
-  // ─────────────────────────────────────────
-  // Data loading
-  // ─────────────────────────────────────────
-  var dataPromises = {
+  function statusBadge(status) {
+    var map = {
+      deployed: { cls: "GREEN", label: "Deployed" },
+      mainnet: { cls: "GREEN", label: "Mainnet" },
+      testnet: { cls: "CYAN", label: "Testnet" },
+      testing: { cls: "CYAN", label: "Testing / Opt-in" },
+      in_development: { cls: "YELLOW", label: "In Development" },
+      planned: { cls: "YELLOW", label: "Planned" },
+      discussed: { cls: "ORANGE", label: "Discussed" },
+      not_acknowledged: { cls: "RED", label: "Not Acknowledged" },
+      not_started: { cls: "RED", label: "Not Started" }
+    };
+    var info = map[status] || { cls: "NEUTRAL", label: status || "Unknown" };
+    return '<span class="status-badge badge-' + info.cls + '">' + escapeHtml(info.label) + "</span>";
+  }
+
+  function tierMeta(tier) {
+    var map = {
+      official_advisory: { rank: 1, group: "tier1", label: "Tier 1 · Official Advisory", cls: "ORANGE" },
+      review_group: { rank: 1, group: "tier1", label: "Tier 1 · Review Group (CIRG)", cls: "ORANGE" },
+      confirmed_break: { rank: 1, group: "tier1", label: "Tier 1 · Confirmed Result", cls: "YELLOW" },
+      industry_action: { rank: 2, group: "tier2", label: "Tier 2 · Industry Mobilization", cls: "CYAN" },
+      preprint: { rank: 3, group: "tier3", label: "Tier 3 · Unreviewed Preprint", cls: "NEUTRAL" },
+      commentary: { rank: 4, group: "tier4", label: "Tier 4 · Expert Commentary", cls: "NEUTRAL" },
+      context: { rank: 5, group: "context", label: "Baseline Context", cls: "NEUTRAL" }
+    };
+    return map[tier] || { rank: 5, group: "context", label: tier || "Context", cls: "NEUTRAL" };
+  }
+
+  // Load EVERY canonical data file (zero unused JSONs)
+  var loads = {
     alerts: fetchJSON("alerts/status.json"),
+    qday: fetchJSON("composite/qday_distance.json"),
     factoring: fetchJSON("factoring/records.json"),
     hardware: fetchJSON("hardware/qubit_records.json"),
+    divincenzo: safeFetch("hardware/divincenzo.json"),
+    roadmaps: safeFetch("roadmaps/commitments.json"),
     adoption: fetchJSON("adoption/pqc_deployments.json"),
     blockchain: fetchJSON("blockchain/pqc_status.json"),
+    policy: safeFetch("policy/mandates.json"),
+    insurance: safeFetch("insurance/signals.json"),
     funding: fetchJSON("funding/investments.json"),
-    qday: fetchJSON("composite/qday_distance.json"),
-    milestones: fetchJSON("milestones/timeline.json").catch(function (err) {
-      console.warn("Milestone timeline unavailable:", err);
-      return { error: true };
-    }),
-    arxiv: fetchJSON("arxiv/paper_counts.json").catch(function () { return null; }),
-    divincenzo: fetchJSON("hardware/divincenzo.json").catch(function () { return null; })
+    milestones: safeFetch("milestones/timeline.json"),
+    arxiv: safeFetch("arxiv/paper_counts.json"),
+    githubPqc: safeFetch("github_pqc/activity.json"),
+    tlsPqc: safeFetch("live_signals/tls_pqc.json"),
+    btcPq: safeFetch("live_signals/btc_pq.json"),
+    cirg: safeFetch("live_signals/cirg.json")
   };
 
-  // Load all data then render
-  Promise.all([
-    dataPromises.alerts,
-    dataPromises.factoring,
-    dataPromises.hardware,
-    dataPromises.adoption,
-    dataPromises.blockchain,
-    dataPromises.funding,
-    dataPromises.qday,
-    dataPromises.milestones,
-    dataPromises.arxiv,
-    dataPromises.divincenzo
-  ]).then(function (results) {
-    var data = {
-      alerts: results[0],
-      factoring: results[1],
-      hardware: results[2],
-      adoption: results[3],
-      blockchain: results[4],
-      funding: results[5],
-      qday: results[6],
-      milestones: results[7],
-      arxiv: results[8],
-      divincenzo: results[9]
-    };
+  var keys = Object.keys(loads);
+  Promise.all(keys.map(function (k) { return loads[k]; }))
+    .then(function (vals) {
+      var data = {};
+      keys.forEach(function (k, i) { data[k] = vals[i]; });
+      renderAll(data);
+    })
+    .catch(function (err) {
+      console.error("Dashboard load error:", err);
+      var el = $("alertLevelLabel");
+      if (el) el.textContent = "Error loading dashboard data";
+    });
 
-    renderAll(data);
-  }).catch(function (err) {
-    console.error("Dashboard load error:", err);
-  });
-
-  // ─────────────────────────────────────────
-  // Master render
-  // ─────────────────────────────────────────
   function renderAll(data) {
     renderHeader(data);
     renderAlertHero(data.alerts);
-    renderQdayDistance(data.qday);
+    renderLiveTelemetry(data.cirg, data.tlsPqc, data.btcPq);
+    renderThreatHorizon(data.qday);
     renderLadders(data.factoring, data.qday);
-    renderMilestoneTimeline(data.milestones);
-    renderHardwareChart(data.hardware);
-    renderDiVincenzo(data.divincenzo);
+    renderAiRegister(data.factoring);
+    renderMigrationRace(data.blockchain, data.qday);
     renderPqcTable(data.adoption);
     renderBlockchain(data.blockchain);
-    renderMigrationRace(data.blockchain, data.qday);
+    renderPolicyAndInsurance(data.policy, data.insurance);
+    renderHardwareChart(data.hardware);
+    renderRoadmaps(data.roadmaps);
+    renderDiVincenzo(data.divincenzo);
+    renderMilestoneTimeline(data.milestones);
     renderFundingChart(data.funding);
     renderArxivChart(data.arxiv);
+    renderGithubPqcChart(data.githubPqc);
     initMosca(data.qday);
   }
 
-  // ─────────────────────────────────────────
-  // 1. Header
-  // ─────────────────────────────────────────
+  // 1. Header: latest date across ALL loaded feeds
   function renderHeader(data) {
-    var date = data.alerts.metadata && data.alerts.metadata.last_updated
-      ? data.alerts.metadata.last_updated
-      : "Unknown";
-    $("lastUpdated").textContent = "Last updated: " + date;
+    var dates = [];
+    Object.keys(data).forEach(function (k) {
+      var d = data[k] && data[k].metadata && data[k].metadata.last_updated;
+      if (d && /^\d{4}-\d{2}-\d{2}/.test(d)) dates.push(d.slice(0, 10));
+    });
+    dates.sort();
+    var latest = dates.length ? dates[dates.length - 1] : "unknown";
+    $("lastUpdated").textContent = "Last updated: " + latest;
   }
 
-  // ─────────────────────────────────────────
-  // 2. Alert Status Hero
-  // ─────────────────────────────────────────
+  // 2. Multi-Track Alert Hero
   function renderAlertHero(alerts) {
-    var level = alerts.override || alerts.current_level || "GREEN";
-    var levelInfo = alerts.levels[level] || {};
+    var level = (alerts.current_level || "GREEN").toUpperCase();
+    var info = (alerts.levels && alerts.levels[level]) || { label: level, description: "" };
 
-    // Activate traffic light
-    var lights = document.querySelectorAll(".light");
-    for (var i = 0; i < lights.length; i++) {
-      var l = lights[i];
-      if (l.getAttribute("data-level") === level) {
-        l.classList.add("active");
-      } else {
-        l.classList.remove("active");
-      }
+    document.querySelectorAll(".light").forEach(function (el) {
+      el.classList.toggle("active", el.getAttribute("data-level") === level);
+    });
+
+    var labelEl = $("alertLevelLabel");
+    labelEl.className = "alert-level-label level-text-" + level;
+    labelEl.textContent = level + " \u2014 " + info.label;
+    $("alertLevelDesc").textContent = info.description || "";
+
+    // 3 computed track cards
+    var tracks = alerts.tracks || {};
+    var order = ["quantum", "ai_classical", "policy"];
+    var tHtml = "";
+    order.forEach(function (key) {
+      var tr = tracks[key];
+      if (!tr) return;
+      var tl = (tr.level || "GREEN").toUpperCase();
+      tHtml += '<div class="track-card track-' + escapeHtml(tl) + '">'
+        + '<div class="track-header"><span class="track-name">' + escapeHtml(tr.label) + "</span>" + levelBadge(tl) + "</div>"
+        + '<div class="track-summary">' + escapeHtml(tr.summary || "") + "</div>"
+        + "</div>";
+    });
+    $("trackGrid").innerHTML = tHtml;
+
+    // Triggered milestones (collapsible after top 5)
+    var triggered = alerts.triggered || [];
+    $("triggeredCount").textContent = triggered.length + " active";
+    var tlEl = $("triggeredTimeline");
+    var toggleBtn = $("triggeredToggle");
+
+    function renderTriggered(showAll) {
+      var slice = showAll ? triggered : triggered.slice(0, 5);
+      var out = "";
+      slice.forEach(function (item) {
+        var ev = linkOrText(item.event, item.source_url || item.source);
+        var trackLabel = item.track ? '<span class="triggered-meta">Track: ' + escapeHtml(item.track.replace("_", " / ")) + "</span>" : "";
+        out += '<div class="triggered-item">'
+          + '<span class="triggered-date">' + escapeHtml(item.date || "—") + "</span>"
+          + levelBadge(item.level)
+          + '<div class="triggered-event">' + ev + trackLabel + "</div>"
+          + "</div>";
+      });
+      tlEl.innerHTML = out;
     }
 
-    // Level text
-    var labelEl = $("alertLevelLabel");
-    labelEl.textContent = level + " — " + (levelInfo.label || "");
-    labelEl.style.color = LEVEL_COLORS[level] || "#f1f5f9";
-
-    $("alertLevelDesc").textContent = levelInfo.description || "";
-
-    // Triggered milestones
-    var timelineEl = $("triggeredTimeline");
-    var timelineHtml = "";
-    var triggered = alerts.triggered || [];
-    triggered.forEach(function (item) {
-      timelineHtml += '<div class="triggered-item">'
-        + '<span class="triggered-dot dot-' + escapeHtml(item.level) + '"></span>'
-        + '<span class="triggered-date">' + escapeHtml(item.date) + '</span>'
-        + '<span class="triggered-event">' + escapeHtml(item.event) + '</span>'
-        + '</div>';
-    });
-    timelineEl.innerHTML = timelineHtml;
+    var expanded = false;
+    renderTriggered(false);
+    if (triggered.length > 5) {
+      toggleBtn.hidden = false;
+      toggleBtn.textContent = "Show all " + triggered.length + " triggered milestones";
+      toggleBtn.onclick = function () {
+        expanded = !expanded;
+        renderTriggered(expanded);
+        toggleBtn.setAttribute("aria-expanded", String(expanded));
+        toggleBtn.textContent = expanded ? "Show fewer" : "Show all " + triggered.length + " triggered milestones";
+      };
+    }
 
     // Watch items
-    var watchEl = $("watchItems");
-    var watchHtml = "";
-    var watchItems = alerts.watch_items || [];
-    watchItems.forEach(function (item) {
-      watchHtml += '<div class="watch-item">'
-        + '<span class="watch-tag watch-tag-' + escapeHtml(item.level) + '">' + escapeHtml(item.level) + '</span>'
-        + escapeHtml(item.event)
-        + '</div>';
+    var watch = alerts.watch_items || [];
+    $("watchCount").textContent = watch.length + " monitored";
+    var wHtml = "";
+    watch.forEach(function (w) {
+      var trackTag = w.track ? '<span class="watch-track-tag">' + escapeHtml(w.track.replace("_", " / ")) + "</span>" : "";
+      wHtml += '<div class="watch-item">' + levelBadge(w.level)
+        + '<div>' + escapeHtml(w.event) + trackTag + "</div></div>";
     });
-    watchEl.innerHTML = watchHtml;
+    $("watchItems").innerHTML = wHtml;
   }
 
-  // ─────────────────────────────────────────
-  // 3. Q-Day Distance
-  // ─────────────────────────────────────────
-  function renderQdayDistance(qday) {
-    qday = qday || {};
-    var est = qday.estimate || {};
-    var low = est.low_years;
-    var high = est.high_years;
+  // 3. Live Public Telemetry Strip
+  function renderLiveTelemetry(cirg, tlsPqc, btcPq) {
+    var html = "";
 
-    $("qdayNumber").textContent = low + "\u2013" + high + " years";
+    // Card 1: CIRG
+    var cirgLatest = cirg && cirg.latest;
+    html += '<div class="telemetry-card">'
+      + '<div class="telemetry-top"><span class="telemetry-title">CIRG Disclosures (cirg.org)</span>'
+      + (cirg && cirg.statement_count > 0 ? '<span class="status-badge badge-ORANGE">' + cirg.statement_count + ' Published</span>' : '<span class="status-badge badge-GREEN">0 Published</span>')
+      + "</div><div class=\"telemetry-rows\">";
+    if (cirgLatest) {
+      html += '<div class="telemetry-row"><span class="telemetry-key">Latest</span><span class="telemetry-val">' + linkOrText("Statement #" + cirgLatest.number, cirgLatest.url) + "</span></div>"
+        + '<div class="telemetry-row"><span class="telemetry-key">Date</span><span class="telemetry-val">' + escapeHtml(cirgLatest.date || "—") + "</span></div>"
+        + '<div class="telemetry-row"><span class="telemetry-key">Subject</span><span class="telemetry-val" style="font-family:var(--sans);font-size:0.76rem;max-width:220px;">' + escapeHtml(cirgLatest.title) + "</span></div>";
+    } else {
+      html += '<div class="telemetry-row"><span class="telemetry-key">Status</span><span class="telemetry-val">No statements published</span></div>';
+    }
+    html += '</div><div class="telemetry-foot">Checked: ' + escapeHtml((cirg && cirg.metadata && cirg.metadata.checked_at) || "—") + "</div></div>";
 
-    // Component bar
-    var components = qday.components || {};
-    var keys = Object.keys(components);
-    var barEl = $("componentsBar");
-    var detailEl = $("componentsDetail");
-    var barHtml = "";
-    var detailHtml = "";
-
-    var componentLabels = {
-      factoring: "Factoring Progress",
-      logical_qubits: "Logical Qubits",
-      roadmap_consensus: "Roadmap Consensus",
-      error_correction: "Fault Tolerance",
-      investment: "Investment Trend",
-      divincenzo: "DiVincenzo Completeness"
-    };
-
-    keys.forEach(function (key, idx) {
-      var comp = components[key] || {};
-      var color = COMPONENT_COLORS[idx % COMPONENT_COLORS.length];
-      var weightPct = (comp.weight * 100).toFixed(0);
-
-      barHtml += '<div class="component-segment" style="width:' + weightPct + '%; background:' + color + '; opacity:0.8;"></div>';
-
-      var progress = 0;
-      var detailText = "";
-
-      if (key === "factoring") {
-        progress = comp.progress_pct || 0;
-        detailText = comp.current_bits + "-bit / " + comp.target_bits + "-bit target";
-      } else if (key === "logical_qubits") {
-        progress = comp.progress_pct || 0;
-        detailText = comp.current + " / " + comp.target.toLocaleString() + " target";
-      } else if (key === "roadmap_consensus") {
-        progress = Math.max(0, Math.min(100, (1 - comp.years_out / 15) * 100));
-        detailText = "Avg target year: " + comp.avg_target_year;
-      } else if (key === "error_correction") {
-        progress = typeof comp.score === "number" && isFinite(comp.score) ? comp.score : 0;
-        if (comp.tier !== undefined) {
-          detailText = "Tier " + comp.tier + "/" + (comp.max_tier == null ? "?" : comp.max_tier)
-            + ": " + (comp.tier_label || "Unknown");
-        } else {
-          detailText = comp.below_threshold_demonstrated ? "Below-threshold: Yes" : "Below-threshold: No";
-        }
-      } else if (key === "investment") {
-        progress = Math.min(100, comp.yoy_growth_pct * 2);
-        detailText = comp.yoy_growth_pct + "% YoY growth";
-      } else if (key === "divincenzo") {
-        progress = comp.progress_pct || 0;
-        detailText = (comp.leading_vendor || "?") + ": " + (comp.core_score || 0) + "/" + (comp.max_score || 15) + " core criteria";
-      }
-
-      detailHtml += '<div class="comp-card">'
-        + '<div class="comp-name" style="color:' + color + ';">' + escapeHtml(componentLabels[key] || key) + '</div>'
-        + '<div class="comp-weight">Weight: ' + weightPct + '%</div>'
-        + '<div class="comp-progress-bar"><div class="comp-progress-fill" style="width:' + progress.toFixed(1) + '%; background:' + color + ';"></div></div>'
-        + '<div class="comp-detail-text">' + escapeHtml(detailText) + '</div>'
-        + '</div>';
+    // Card 2: Live PQ TLS
+    var targets = (tlsPqc && tlsPqc.targets) || [];
+    var allHybrid = targets.length > 0 && targets.every(function (t) { return t.is_pq_hybrid; });
+    var anyFallbackDropped = targets.some(function (t) { return t.x25519_fallback_accepted === false; });
+    html += '<div class="telemetry-card">'
+      + '<div class="telemetry-top"><span class="telemetry-title">Live Edge PQ TLS Probes</span>'
+      + (anyFallbackDropped ? '<span class="status-badge badge-ORANGE">X25519 Dropped</span>' : (allHybrid ? '<span class="status-badge badge-GREEN">Hybrid Active</span>' : '<span class="status-badge badge-NEUTRAL">Unavailable</span>'))
+      + "</div><div class=\"telemetry-rows\">";
+    targets.forEach(function (t) {
+      var fb = t.x25519_fallback_accepted === true
+        ? "X25519 open"
+        : (t.x25519_fallback_accepted === false ? "X25519 dropped" : "fallback unverified");
+      html += '<div class="telemetry-row"><span class="telemetry-key">' + escapeHtml(t.host) + '</span>'
+        + '<span class="telemetry-val">' + escapeHtml(t.negotiated_pq_group || "error") + " &middot; " + escapeHtml(fb) + "</span></div>";
     });
+    html += '</div><div class="telemetry-foot">Checked: ' + escapeHtml((tlsPqc && tlsPqc.metadata && tlsPqc.metadata.checked_at) || "—") + "</div></div>";
 
-    barEl.innerHTML = barHtml;
-    detailEl.innerHTML = detailHtml;
+    // Card 3: Bitcoin PQ Governance
+    var bips = (btcPq && btcPq.bips) || [];
+    var anyMoved = bips.some(function (b) { return b.status && b.status.toLowerCase() !== "draft"; });
+    html += '<div class="telemetry-card">'
+      + '<div class="telemetry-top"><span class="telemetry-title">Bitcoin PQ BIP &amp; Core Status</span>'
+      + (anyMoved ? '<span class="status-badge badge-ORANGE">Status Changed</span>' : '<span class="status-badge badge-YELLOW">All Draft</span>')
+      + "</div><div class=\"telemetry-rows\">";
+    bips.forEach(function (b) {
+      var ver = b.version ? " v" + b.version : "";
+      html += '<div class="telemetry-row"><span class="telemetry-key">' + linkOrText("BIP-" + b.number, b.url) + "</span>"
+        + '<span class="telemetry-val">' + escapeHtml(b.status) + escapeHtml(ver) + "</span></div>";
+    });
+    var prCount = btcPq && btcPq.bitcoin_core_prs ? btcPq.bitcoin_core_prs.count : null;
+    html += '<div class="telemetry-row"><span class="telemetry-key">bitcoin/bitcoin open P2MR PRs</span>'
+      + '<span class="telemetry-val">' + (prCount !== null ? escapeHtml(prCount) : "—") + "</span></div>";
+    html += '</div><div class="telemetry-foot">Checked: ' + escapeHtml((btcPq && btcPq.metadata && btcPq.metadata.checked_at) || "—") + "</div></div>";
+
+    $("telemetryGrid").innerHTML = html;
+  }
+
+  // 4. Dual-Track Threat Horizon & 3x2 Components
+  function renderThreatHorizon(qday) {
+    var est = qday.estimate || {};
+    var comps = qday.components || {};
+    var base = qday.metadata && qday.metadata.last_updated ? ymToYear(qday.metadata.last_updated.slice(0, 7)) : (new Date().getFullYear() + new Date().getMonth() / 12);
+    var winLow = Math.round(base + (est.low_years || 0));
+    var winHigh = Math.round(base + (est.high_years || 0));
+
+    $("qdayNumber").textContent = est.low_years + "\u2013" + est.high_years + " years";
+    $("qdayMeta").textContent = "Midpoint " + est.midpoint_years + " yr (~" + winLow + "\u2013" + winHigh + ") \u2014 hardware-grounded model v2";
+
+    var sens = est.sensitivity || {};
+    $("qdayBadges").innerHTML =
+      '<span class="metric-chip">Capability Index: ' + escapeHtml(est.capability_index_pct) + "%</span>"
+      + '<span class="metric-chip">FT Floor: ' + escapeHtml(est.fault_tolerance_floor_years) + " yr (Tier " + escapeHtml(comps.error_correction && comps.error_correction.tier) + "/6)</span>"
+      + '<span class="metric-chip">Sensitivity: ' + escapeHtml(sens.optimistic_roadmap_mid) + "y / " + escapeHtml(sens.neutral_roadmap_mid) + "y / " + escapeHtml(sens.conservative_roadmap_mid) + "y</span>";
+
+    var assumptions = est.assumptions || [];
+    $("qdayAssumptions").innerHTML = "<strong>Printed model assumptions:</strong><ul>"
+      + assumptions.map(function (a) { return "<li>" + escapeHtml(a) + "</li>"; }).join("") + "</ul>";
+
+    // Right card: AI/Classical horizon
+    var postAi = qday.post_ai_horizon || {};
+    $("aiHorizonNumber").textContent = postAi.label || "Months to Quarters";
+    $("aiHorizonBody").innerHTML =
+      "<p>" + escapeHtml(postAi.note || "") + "</p>"
+      + '<div class="ai-benchmark-box"><strong>Active benchmark (' + escapeHtml(postAi.target_year || 2030) + "):</strong> " + escapeHtml(postAi.benchmark || "") + "</div>"
+      + '<p style="font-size:0.78rem;color:var(--text-dim);">Why separate? An AI-discovered classical speedup against 256-bit curves or structured lattices bypasses every qubit and error-correction rung.</p>';
+
+    // 6-segment bar + symmetric 3x2 component cards
+    var f = comps.factoring || {};
+    var lq = comps.logical_qubits || {};
+    var ec = comps.error_correction || {};
+    var dv = comps.divincenzo || {};
+    var rm = comps.roadmap_consensus || {};
+    var inv = comps.investment || {};
+
+    var items = [
+      {
+        name: "Algorithmic Progress",
+        weight: Math.round((f.weight || 0.25) * 100),
+        color: "#38bdf8",
+        metric: (f.progress_pct || 0) + "% (" + (f.leading_ladder || "ECDLP") + ")",
+        sub: "RSA: " + f.current_bits + "-bit (val " + (f.current_value || 21) + ", " + f.rsa_progress_pct + "%) · ECDLP: " + f.ecdlp_current_bits + "-bit (" + f.ecdlp_progress_pct + "%)"
+      },
+      {
+        name: "Logical Qubits",
+        weight: Math.round((lq.weight || 0.25) * 100),
+        color: "#818cf8",
+        metric: (lq.current || 0) + " / " + (lq.target || 4000),
+        sub: (lq.progress_pct || 0) + "% of RSA-2048 target · " + (lq.ecdlp_progress_pct || 0) + "% of ECDLP-256 (~1,500)"
+      },
+      {
+        name: "Fault-Tolerance Ladder",
+        weight: Math.round((ec.weight || 0.25) * 100),
+        color: "#22c55e",
+        metric: "Tier " + ec.tier + "/" + ec.max_tier + " (" + ec.score + "%)",
+        sub: (ec.tier_label || "") + " · Physical floor: " + ec.floor_years + " yr"
+      },
+      {
+        name: "DiVincenzo Viability",
+        weight: Math.round((dv.weight || 0.10) * 100),
+        color: "#06b6d4",
+        metric: (dv.core_score || 0) + "/" + (dv.max_score || 15) + " (" + (dv.progress_pct || 0) + "%)",
+        sub: "Leading platform: " + (dv.leading_vendor || "Unknown")
+      },
+      {
+        name: "Roadmap Adjustment",
+        weight: Math.round((rm.weight || 0.10) * 100),
+        color: "#f97316",
+        metric: (rm.adjustment || 1.0) + "x (bounded ±15%)",
+        sub: "Status-weighted avg target: " + (rm.avg_target_year || "—") + " (secondary modifier, never countdown)"
+      },
+      {
+        name: "Investment Momentum",
+        weight: Math.round((inv.weight || 0.05) * 100),
+        color: "#eab308",
+        metric: (inv.yoy_growth_pct || 0) + "% YoY",
+        sub: "Normalized funding momentum score: " + (inv.progress_pct || 0) + "%"
+      }
+    ];
+
+    $("componentsBar").innerHTML = items.map(function (it) {
+      return '<div class="comp-segment" style="width:' + it.weight + '%;background:' + it.color + ';" title="' + escapeHtml(it.name) + " (" + it.weight + '%)"></div>';
+    }).join("");
+
+    $("componentsDetail").innerHTML = items.map(function (it) {
+      return '<div class="comp-card" style="border-top-color:' + it.color + ';">'
+        + '<div class="comp-head"><span class="comp-name">' + escapeHtml(it.name) + '</span><span class="comp-weight">' + it.weight + "%</span></div>"
+        + '<div class="comp-metric">' + escapeHtml(it.metric) + "</div>"
+        + '<div class="comp-sub">' + escapeHtml(it.sub) + "</div>"
+        + "</div>";
+    }).join("");
 
     $("caveatText").textContent = qday.caveat || "";
   }
 
-  // ─────────────────────────────────────────
-  // 4. Canary Ladders
-  // ─────────────────────────────────────────
+  // 5. Canary Ladders
   function renderLadders(factoring, qday) {
-    factoring = factoring || {};
     renderSingleLadder($("rsaLadder"), (factoring.rsa_ladder || []).slice().reverse());
     renderSingleLadder($("ecdlpLadder"), (factoring.ecdlp_ladder || []).slice().reverse());
-    renderClassicalContext(factoring.classical_context || []);
-    renderAiCryptanalysis(factoring.ai_cryptanalysis || []);
     renderFaultToleranceLadder(qday && qday.components && qday.components.error_correction);
-  }
 
-  function renderFaultToleranceLadder(component) {
-    var card = $("faultToleranceCard");
-    var el = $("faultToleranceLadder");
-    var rungs = component && Array.isArray(component.rungs) ? component.rungs : [];
-    var tier = component && component.tier;
-    var hasCurrent = typeof tier === "number" && tier >= 0 && tier < rungs.length && Math.floor(tier) === tier;
-    var html = "";
-
-    rungs.slice().reverse().forEach(function (rung, index) {
-      if (!rung || typeof rung !== "object") return;
-      var rungClass = "ladder-rung";
-      var iconClass = "rung-icon rung-icon-pending";
-      var iconChar = "\u25CB";
-
-      if (rung.status === "achieved") {
-        rungClass += " rung-achieved";
-        iconClass = "rung-icon rung-icon-achieved";
-        iconChar = "\u2713";
-      } else if (rung.status === "partial") {
-        rungClass += " rung-partial";
-        iconClass = "rung-icon rung-icon-partial";
-        iconChar = "\u25D0";
-      }
-      if (hasCurrent && rungs.length - 1 - index === tier) {
-        rungClass += " rung-current";
-      }
-
-      html += '<div class="' + rungClass + '">'
-        + '<span class="' + iconClass + '">' + iconChar + '</span>'
-        + '<div class="rung-body">'
-        + '<div class="rung-label">' + escapeHtml(rung.label) + '</div>'
-        + '<div class="rung-signal">' + escapeHtml(rung.criterion) + '</div>';
-      if (rung.date) {
-        html += '<div class="rung-date">' + escapeHtml(rung.date) + '</div>';
-      }
-      if (rung.evidence) {
-        html += '<div class="rung-signal">' + escapeHtml(rung.evidence) + '</div>';
-      }
-      if (typeof rung.source === "string" && rung.source.indexOf("https://") === 0) {
-        html += '<a class="rung-source" href="' + escapeHtml(rung.source).replace(/"/g, "&quot;")
-          + '" target="_blank" rel="noopener">source</a>';
-      }
-      html += '</div></div>';
-    });
-
-    el.innerHTML = html;
-    card.hidden = !html;
+    var ctx = factoring.classical_context || [];
+    if (ctx.length) {
+      $("classicalContext").innerHTML = '<div class="context-label">Classical Factoring Baseline</div>'
+        + ctx.map(function (c) {
+          return "<div><strong>" + escapeHtml(c.label) + "</strong> (" + escapeHtml(c.date) + ") &mdash; " + escapeHtml(c.method) + "</div>";
+        }).join("");
+    }
   }
 
   function renderSingleLadder(el, rungs) {
-    var html = "";
-    rungs.forEach(function (rung) {
-      var isAchieved = rung.status === "achieved";
-      var isCurrent = rung.status === "current";
-      var isCanary = rung.canary === true;
-      var isQday = rung.qday === true;
+    el.innerHTML = rungs.map(function (r) {
+      var cls = "rung";
+      var icon = "\u25CB";
+      if (r.status === "achieved") { cls += " rung-achieved"; icon = "\u2713"; }
+      else if (r.status === "claimed") { cls += " rung-claimed"; icon = "\u2715"; }
+      else if (r.qday) { cls += " rung-qday"; icon = "\u2620"; }
+      else if (r.canary) { cls += " rung-canary"; icon = "\uD83D\uDC26"; }
 
-      var rungClass = "ladder-rung";
-      var iconClass = "rung-icon rung-icon-pending";
-      var iconChar = "\u25CB"; // open circle
-
-      if (isQday) {
-        rungClass += " rung-qday";
-        iconClass = "rung-icon rung-icon-qday";
-        iconChar = "\u2620"; // skull
-      } else if (isCanary) {
-        rungClass += " rung-canary";
-        iconClass = "rung-icon rung-icon-canary";
-        iconChar = "\uD83D\uDC26"; // bird
-      } else if (isAchieved) {
-        rungClass += " rung-achieved";
-        iconClass = "rung-icon rung-icon-achieved";
-        iconChar = "\u2713"; // checkmark
-      } else if (isCurrent) {
-        rungClass += " rung-current";
-        iconClass = "rung-icon rung-icon-current";
-        iconChar = "\u25C9"; // fisheye
-      }
-
-      var signalText = rung.signal || rung.note || rung.method || "";
-      var dateText = rung.date || "";
-
-      html += '<div class="' + rungClass + '">'
-        + '<span class="' + iconClass + '">' + iconChar + '</span>'
+      var bitsLabel = r.bits + "-bit";
+      var note = r.note || r.signal || "";
+      return '<div class="' + cls + '">'
+        + '<span class="rung-icon">' + icon + "</span>"
         + '<div class="rung-body">'
-        + '<div class="rung-label">' + escapeHtml(rung.label) + '</div>';
-
-      if (rung.bits > 0) {
-        html += '<div class="rung-bits">' + rung.bits + '-bit</div>';
-      }
-
-      if (signalText) {
-        html += '<div class="rung-signal">' + escapeHtml(signalText) + '</div>';
-      }
-
-      html += '</div>';
-
-      if (dateText) {
-        html += '<span class="rung-date">' + escapeHtml(dateText) + '</span>';
-      }
-
-      html += '</div>';
-    });
-    el.innerHTML = html;
+        + '<div class="rung-top"><span class="rung-label">' + escapeHtml(r.label) + '</span><span class="rung-bits">' + escapeHtml(bitsLabel) + "</span></div>"
+        + (note ? '<div class="rung-note">' + escapeHtml(note) + "</div>" : "")
+        + (r.date ? '<div class="rung-date">' + escapeHtml(r.date) + "</div>" : "")
+        + "</div></div>";
+    }).join("");
   }
 
-  function renderClassicalContext(ctx) {
-    var el = $("classicalContext");
-    if (!ctx.length) { el.innerHTML = ""; return; }
-    var item = ctx[0];
-    el.innerHTML = '<div class="classical-context-title">Classical Context</div>'
-      + '<div class="classical-context-text">'
-      + escapeHtml(item.label) + " factored classically (" + escapeHtml(item.date) + ") via " + escapeHtml(item.method)
-      + (item.note ? ". " + escapeHtml(item.note) : "")
-      + '</div>';
+  function renderFaultToleranceLadder(ec) {
+    var rungs = (ec && ec.rungs) ? ec.rungs.slice().reverse() : [];
+    $("faultToleranceLadder").innerHTML = rungs.map(function (r) {
+      var cls = "rung";
+      var icon = "\u25CB";
+      if (r.status === "achieved") { cls += " rung-achieved"; icon = "\u2713"; }
+      else if (r.status === "partial") { cls += " rung-partial"; icon = "\u25D0"; }
+      var safeSrc = safeUrl(r.source);
+      var src = safeSrc ? ' &middot; <a href="' + escapeHtml(safeSrc) + '" target="_blank" rel="noopener">source</a>' : "";
+      return '<div class="' + cls + '">'
+        + '<span class="rung-icon">' + icon + "</span>"
+        + '<div class="rung-body">'
+        + '<div class="rung-top"><span class="rung-label">' + escapeHtml(r.label) + "</span></div>"
+        + '<div class="rung-note">' + escapeHtml(r.evidence || r.criterion || "") + "</div>"
+        + '<div class="rung-date">' + escapeHtml(r.date || "Not yet achieved") + src + "</div>"
+        + "</div></div>";
+    }).join("");
   }
 
-  // Classical/AI attacks are a separate axis: they never advance the quantum ladders.
-  function renderAiCryptanalysis(entries) {
-    var el = $("aiCryptanalysis");
-    if (!entries.length) { el.innerHTML = ""; return; }
-    var html = '<div class="classical-context-title">Classical &amp; AI Cryptanalysis</div>';
-    entries.slice().reverse().forEach(function (item) {
-      html += '<div class="classical-context-text">'
-        + '<strong>' + escapeHtml(item.date) + ' — ' + escapeHtml(item.label) + '</strong>'
-        + ' [' + escapeHtml(item.status) + ']'
-        + (item.note ? '. ' + escapeHtml(item.note) : '')
-        + '</div>';
+  // 6. Evidentiary-Tiered AI & Classical Cryptanalysis Register
+  function renderAiRegister(factoring) {
+    var entries = (factoring.ai_cryptanalysis || []).slice().sort(function (a, b) {
+      return String(b.date || "").localeCompare(String(a.date || ""));
     });
-    el.innerHTML = html;
-  }
 
-  function renderMilestoneTimeline(timeline) {
-    var section = $("timelineSection");
-    var el = $("milestoneTimeline");
-    var button = $("milestoneToggle");
-    if (timeline && timeline.error) {
-      el.innerHTML = '<div class="milestone-significance">Milestone timeline is unavailable right now.</div>';
-      section.hidden = false;
-      button.hidden = true;
-      return;
-    }
-    var milestones = timeline && Array.isArray(timeline.milestones) ? timeline.milestones : [];
-    var sorted = milestones.map(function (item, index) {
-      return { item: item, index: index };
-    }).filter(function (entry) {
-      return entry.item && typeof entry.item === "object";
-    }).sort(function (a, b) {
-      var dateA = typeof a.item.date === "string" ? a.item.date : "";
-      var dateB = typeof b.item.date === "string" ? b.item.date : "";
-      if (dateA < dateB) return 1;
-      if (dateA > dateB) return -1;
-      return a.index - b.index;
-    });
-    var categories = ["adoption", "blockchain", "cryptanalysis", "factoring", "funding", "hardware", "standards", "theory"];
-    var html = "";
+    var filters = [
+      { id: "all", label: "All (" + entries.length + ")" },
+      { id: "tier1", label: "Tier 1 · Official / Confirmed" },
+      { id: "tier2", label: "Tier 2 · Industry" },
+      { id: "tier3", label: "Tier 3 · Preprint" },
+      { id: "tier4", label: "Tier 4 · Commentary" }
+    ];
 
-    sorted.forEach(function (entry, index) {
-      var item = entry.item;
-      var categoryClass = categories.indexOf(item.category) !== -1 ? " milestone-category-" + item.category : "";
-      if (index === 12) html += '<div id="milestoneMore" hidden>';
-      html += '<div class="milestone-item">'
-        + '<span class="triggered-dot milestone-dot"></span>'
-        + '<div class="milestone-meta"><span class="triggered-date">' + escapeHtml(item.date) + '</span>'
-        + '<span class="milestone-category' + escapeHtml(categoryClass) + '">' + escapeHtml(item.category || "Other") + '</span></div>'
-        + '<div class="milestone-event">' + escapeHtml(item.event) + '</div>'
-        + '<div class="milestone-significance">' + escapeHtml(item.significance) + '</div>'
-        + '</div>';
-    });
-    if (sorted.length > 12) html += '</div>';
+    var active = "all";
+    var filterEl = $("aiTierFilters");
+    var gridEl = $("aiRegisterGrid");
 
-    el.innerHTML = html;
-    section.hidden = !sorted.length;
-    button.hidden = sorted.length <= 12;
-    button.setAttribute("aria-expanded", "false");
-    button.textContent = "Show all " + sorted.length + " milestones";
-    button.onclick = function () {
-      var more = $("milestoneMore");
-      if (!more) return;
-      more.hidden = !more.hidden;
-      button.setAttribute("aria-expanded", String(!more.hidden));
-      button.textContent = more.hidden ? "Show all " + sorted.length + " milestones" : "Show fewer";
-    };
-  }
-
-  // ─────────────────────────────────────────
-  // 5. Hardware Chart
-  // ─────────────────────────────────────────
-  function renderHardwareChart(hardware) {
-    var milestones = hardware.milestones || [];
-    var roadmap = hardware.roadmap_targets || [];
-
-    // Build scatter data grouped by vendor
-    var vendorColors = {
-      IBM: "#4589ff",
-      Google: "#22c55e",
-      IonQ: "#a78bfa",
-      "Atom Computing": "#f97316",
-      Microsoft: "#06b6d4",
-      Quantinuum: "#eab308",
-      DOE: "#ef4444",
-      Industry: "#94a3b8"
-    };
-
-    // Collect unique vendors
-    var vendors = {};
-    milestones.forEach(function (m) {
-      if (!vendors[m.vendor]) vendors[m.vendor] = [];
-      vendors[m.vendor].push({
-        x: m.date,
-        y: m.physical_qubits,
-        label: m.event,
-        vendor: m.vendor
+    function draw() {
+      filterEl.innerHTML = filters.map(function (f) {
+        return '<button type="button" class="filter-pill' + (active === f.id ? " active" : "") + '" data-filter="' + f.id + '">' + escapeHtml(f.label) + "</button>";
+      }).join("");
+      filterEl.querySelectorAll("button").forEach(function (btn) {
+        btn.onclick = function () { active = btn.getAttribute("data-filter"); draw(); };
       });
-    });
 
-    var datasets = [];
-    Object.keys(vendors).forEach(function (v) {
-      datasets.push({
-        label: v,
-        data: vendors[v].map(function (pt) {
-          var parts = pt.x.split("-");
-          var yr = parseInt(parts[0], 10);
-          var mo = parts[1] ? parseInt(parts[1], 10) - 1 : 0;
-          return { x: new Date(yr, mo, 15).getTime(), y: pt.y };
-        }),
-        backgroundColor: vendorColors[v] || "#94a3b8",
-        borderColor: vendorColors[v] || "#94a3b8",
-        pointRadius: 6,
-        pointHoverRadius: 9,
-        showLine: false
+      var shown = entries.filter(function (e) {
+        if (active === "all") return true;
+        return tierMeta(e.evidence_tier).group === active;
       });
-    });
 
-    // Add roadmap targets as a separate dataset
-    var roadmapPoints = [];
-    roadmap.forEach(function (r) {
-      roadmapPoints.push({
-        x: new Date(r.target_year, 6, 1).getTime(),
-        y: 10000, // representative target scale
-        label: r.vendor + ": " + r.target
-      });
-    });
-
-    if (roadmapPoints.length > 0) {
-      datasets.push({
-        label: "Roadmap Targets",
-        data: roadmapPoints,
-        backgroundColor: "rgba(255, 255, 255, 0.3)",
-        borderColor: "rgba(255, 255, 255, 0.5)",
-        pointRadius: 8,
-        pointHoverRadius: 11,
-        pointStyle: "triangle",
-        showLine: false,
-        borderDash: [5, 5]
-      });
+      gridEl.innerHTML = shown.map(function (e) {
+        var tm = tierMeta(e.evidence_tier);
+        var titleHtml = linkOrText(e.label, e.source);
+        var prims = (e.primitives || []).map(function (p) {
+          return '<span class="prim-tag">' + escapeHtml(p) + "</span>";
+        }).join("");
+        return '<div class="ai-entry-card">'
+          + '<div class="ai-entry-top"><span class="tier-badge badge-' + tm.cls + '">' + escapeHtml(tm.label) + '</span><span class="ai-entry-date">' + escapeHtml(e.date || "") + "</span></div>"
+          + '<div class="ai-entry-title">' + titleHtml + "</div>"
+          + '<div class="ai-entry-desc">' + escapeHtml(e.note || e.method || "") + "</div>"
+          + (prims ? '<div class="ai-entry-tags">' + prims + "</div>" : "")
+          + "</div>";
+      }).join("");
     }
-
-    var ctx = $("hardwareChart").getContext("2d");
-    new Chart(ctx, {
-      type: "scatter",
-      data: { datasets: datasets },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            labels: { color: "#94a3b8", font: { family: "system-ui", size: 12 } }
-          },
-          tooltip: {
-            callbacks: {
-              label: function (context) {
-                var ds = context.dataset;
-                var pt = context.raw;
-                var d = new Date(pt.x);
-                var dateStr = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
-                return ds.label + ": " + pt.y.toLocaleString() + " qubits (" + dateStr + ")";
-              }
-            }
-          },
-          annotation: {
-            annotations: {
-              targetLine: {
-                type: "line",
-                yMin: 4000,
-                yMax: 4000,
-                borderColor: "rgba(239, 68, 68, 0.5)",
-                borderWidth: 2,
-                borderDash: [8, 4],
-                label: {
-                  display: true,
-                  content: "~4,000 logical qubits for RSA-2048",
-                  color: "#ef4444",
-                  font: { size: 11, family: "system-ui" },
-                  position: "start"
-                }
-              }
-            }
-          }
-        },
-        scales: {
-          x: {
-            type: "linear",
-            title: { display: true, text: "Year", color: "#94a3b8" },
-            ticks: {
-              color: "#64748b",
-              callback: function (val) {
-                return new Date(val).getFullYear();
-              }
-            },
-            grid: { color: "rgba(51, 65, 85, 0.5)" }
-          },
-          y: {
-            type: "logarithmic",
-            title: { display: true, text: "Physical Qubits", color: "#94a3b8" },
-            min: 3,
-            max: 100000,
-            ticks: {
-              color: "#64748b",
-              callback: function (val) {
-                if ([5, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000].indexOf(val) !== -1) {
-                  return val.toLocaleString();
-                }
-                return "";
-              }
-            },
-            grid: { color: "rgba(51, 65, 85, 0.5)" }
-          }
-        }
-      }
-    });
-
-    // Roadmap targets below chart
-    var targetsEl = $("roadmapTargets");
-    var targetsHtml = "";
-    roadmap.forEach(function (r) {
-      targetsHtml += '<div class="roadmap-tag">'
-        + '<span class="roadmap-tag-year">' + r.target_year + '</span>'
-        + escapeHtml(r.vendor) + " \u2014 " + escapeHtml(r.target)
-        + '</div>';
-    });
-    targetsEl.innerHTML = targetsHtml;
+    draw();
   }
 
-  // ─────────────────────────────────────────
-  // 5b. DiVincenzo Scorecard
-  // ─────────────────────────────────────────
-  function renderDiVincenzo(dv) {
-    var scorecardEl = $("dvScorecard");
-    var legendEl = $("dvLegend");
-
-    if (!dv || !dv.vendors) {
-      scorecardEl.innerHTML = '<div class="placeholder-msg"><span class="placeholder-icon">&#9881;</span>DiVincenzo Criteria data not yet available.</div>';
-      return;
-    }
-
-    var coreCriteria = dv.criteria.core || [];
-    var networkCriteria = dv.criteria.networking || [];
-    var allCriteria = coreCriteria.concat(networkCriteria);
-    var statusLevels = dv.status_levels || {};
-    var vendors = dv.vendors || [];
-
-    // Status to numeric value for sorting
-    var statusRank = { scalable: 4, demonstrated: 3, partial: 2, not_demonstrated: 1 };
-
-    // Sort vendors by overall_score descending
-    vendors.sort(function (a, b) {
-      return (b.overall_score || 0) - (a.overall_score || 0);
-    });
-
-    // Build the heatmap grid
-    var html = '<div class="dv-grid">';
-
-    // Header row: empty corner + criteria
-    html += '<div class="dv-header-cell dv-corner"></div>';
-    for (var ci = 0; ci < allCriteria.length; ci++) {
-      var c = allCriteria[ci];
-      var isNet = ci >= coreCriteria.length;
-      html += '<div class="dv-header-cell' + (isNet ? ' dv-net-header' : '') + '" title="' + escapeHtml(c.description) + '">'
-        + '<span class="dv-criterion-id">' + escapeHtml(c.id) + '</span>'
-        + '<span class="dv-criterion-name">' + escapeHtml(c.name) + '</span>'
-        + '</div>';
-    }
-    // Score header
-    html += '<div class="dv-header-cell dv-score-header">Score</div>';
-
-    // Vendor rows
-    for (var vi = 0; vi < vendors.length; vi++) {
-      var vendor = vendors[vi];
-      var assessments = vendor.assessments || {};
-
-      html += '<div class="dv-vendor-cell">'
-        + '<span class="dv-vendor-name">' + escapeHtml(vendor.name) + '</span>'
-        + '<span class="dv-vendor-platform">' + escapeHtml(vendor.platform) + '</span>'
-        + '</div>';
-
-      for (var cj = 0; cj < allCriteria.length; cj++) {
-        var criterion = allCriteria[cj];
-        var assessment = assessments[criterion.id] || {};
-        var status = assessment.status || "not_demonstrated";
-        var levelInfo = statusLevels[status] || {};
-        var color = levelInfo.color || "#64748b";
-        var rank = statusRank[status] || 1;
-
-        // Build tooltip content
-        var tooltipParts = [escapeHtml(levelInfo.label || status)];
-        if (assessment.metric) {
-          tooltipParts.push(escapeHtml(assessment.metric));
-        }
-        if (assessment.evidence) {
-          tooltipParts.push(escapeHtml(assessment.evidence));
-        }
-        var tooltip = tooltipParts.join(" | ");
-
-        html += '<div class="dv-cell dv-cell-' + escapeHtml(status) + '" title="' + tooltip + '" data-rank="' + rank + '">'
-          + '<span class="dv-cell-dot" style="background:' + color + ';"></span>'
-          + '<span class="dv-cell-label">' + escapeHtml(levelInfo.label || status) + '</span>'
-          + '</div>';
-      }
-
-      // Score cell
-      html += '<div class="dv-score-cell">'
-        + '<span class="dv-score-number">' + (vendor.overall_score || 0) + '</span>'
-        + '<span class="dv-score-max">/5</span>'
-        + '</div>';
-    }
-
-    html += '</div>';
-    scorecardEl.innerHTML = html;
-
-    // Legend
-    var legendHtml = '<div class="dv-legend-items">';
-    var levelKeys = ["not_demonstrated", "partial", "demonstrated", "scalable"];
-    for (var li = 0; li < levelKeys.length; li++) {
-      var lk = levelKeys[li];
-      var lv = statusLevels[lk] || {};
-      legendHtml += '<div class="dv-legend-item">'
-        + '<span class="dv-legend-dot" style="background:' + (lv.color || "#64748b") + ';"></span>'
-        + '<span class="dv-legend-label">' + escapeHtml(lv.label || lk) + '</span>'
-        + '</div>';
-    }
-    legendHtml += '</div>';
-    legendEl.innerHTML = legendHtml;
-  }
-
-  // ─────────────────────────────────────────
-  // 6a. PQC Adoption Table
-  // ─────────────────────────────────────────
-  function renderPqcTable(adoption) {
-    var deployments = adoption.deployments || [];
-    var tbody = $("pqcTableBody");
-    var html = "";
-
-    // Sort: deployed first, then by category
-    var statusOrder = { deployed: 0, testing: 1, in_development: 2, not_started: 3 };
-    deployments.sort(function (a, b) {
-      var sa = statusOrder[a.status] !== undefined ? statusOrder[a.status] : 9;
-      var sb = statusOrder[b.status] !== undefined ? statusOrder[b.status] : 9;
-      if (sa !== sb) return sa - sb;
-      if (a.category < b.category) return -1;
-      if (a.category > b.category) return 1;
-      return 0;
-    });
-
-    deployments.forEach(function (d) {
-      html += "<tr>"
-        + "<td><strong>" + escapeHtml(d.entity) + "</strong></td>"
-        + '<td><span class="category-label">' + escapeHtml(d.category) + "</span></td>"
-        + '<td><span class="status-badge badge-' + escapeHtml(d.status) + '">' + escapeHtml(formatStatus(d.status)) + "</span></td>"
-        + "<td>" + escapeHtml(d.standard || "\u2014") + "</td>"
-        + "<td>" + escapeHtml(d.date || "\u2014") + "</td>"
-        + "</tr>";
-    });
-    tbody.innerHTML = html;
-  }
-
-  // ─────────────────────────────────────────
-  // 6b. Blockchain PQC Status
-  // ─────────────────────────────────────────
-  function renderBlockchain(blockchain) {
-    var chains = blockchain.chains || [];
-    var gridEl = $("blockchainGrid");
-    var html = "";
-
-    // Sort by status priority
-    var statusOrder = { mainnet: 0, testnet: 1, in_development: 2, planned: 3, discussed: 4, not_acknowledged: 5 };
-    chains.sort(function (a, b) {
-      var sa = statusOrder[a.status] !== undefined ? statusOrder[a.status] : 9;
-      var sb = statusOrder[b.status] !== undefined ? statusOrder[b.status] : 9;
-      return sa - sb;
-    });
-
-    chains.forEach(function (chain) {
-      html += '<div class="chain-card">'
-        + '<div class="chain-header">'
-        + '<div><span class="chain-name">' + escapeHtml(chain.name) + '</span>'
-        + '<span class="chain-ticker">' + escapeHtml(chain.ticker) + '</span></div>'
-        + '<span class="chain-status-badge chain-badge-' + escapeHtml(chain.status) + '">' + escapeHtml(formatStatus(chain.status)) + '</span>'
-        + '</div>'
-        + '<div class="chain-detail">' + escapeHtml(chain.detail) + '</div>'
-        + '<div class="chain-exposure">' + escapeHtml(chain.exposure) + '</div>'
-        + '</div>';
-    });
-    gridEl.innerHTML = html;
-  }
-
-
-  // ─────────────────────────────────────────
-  // 6b. Migration Race — BTC vs ETH
-  // ─────────────────────────────────────────
-  // Gap = chain's PQ migration target minus the Q-Day window from the composite.
-  // Negative against the window's low end means the chain is late; no target means no gap to compute.
-  function ymToYear(ym) {
-    var parts = (ym || "").split("-");
-    return parseInt(parts[0], 10) + (parseInt(parts[1] || "1", 10) - 0.5) / 12;
-  }
-
-  function checkpointState(cp, now) {
-    if (cp.status === "pass" || cp.status === "missed") return cp.status;
-    return ymToYear(cp.due) < now ? "overdue" : "pending";
-  }
-
+  // 7. 3-Chain Migration Race (Solana vs Ethereum vs Bitcoin)
   function renderMigrationRace(blockchain, qday) {
     var el = $("migrationRace");
-    if (!el) return;
     var chains = (blockchain.chains || []).filter(function (c) { return c.race; });
     if (!chains.length) { el.innerHTML = ""; return; }
 
@@ -798,53 +493,59 @@
     var now = nowD.getFullYear() + nowD.getMonth() / 12;
     var est = (qday && qday.estimate) || {};
     var base = qday && qday.metadata && qday.metadata.last_updated ? ymToYear(qday.metadata.last_updated.slice(0, 7)) : now;
-    var qLow = base + (est.low_years || 0), qHigh = base + (est.high_years || 0);
-    var hasWindow = est.low_years !== undefined && est.high_years !== undefined;
+    var qLow = base + (est.low_years || 4);
+    var qHigh = base + (est.high_years || 8);
+    var aiTarget = (qday && qday.post_ai_horizon && qday.post_ai_horizon.target_decimal_year) || 2031.0;
+    var aiLabel = (qday && qday.post_ai_horizon && qday.post_ai_horizon.target_date) || "2030-12-31";
 
-    var out = "";
-    if (hasWindow) {
-      out += '<p class="race-window">Q-Day window from the composite estimate: <strong>'
-        + qLow.toFixed(1) + "–" + qHigh.toFixed(1) + "</strong>. A chain whose migration target lands after the window's start is racing the clock.</p>";
-    }
-    out += '<div class="race-grid">';
+    var out = '<div class="race-window-banner">'
+      + '<span><strong>Quantum Hardware Window:</strong> ' + qLow.toFixed(1) + "\u2013" + qHigh.toFixed(1) + "</span>"
+      + '<span><strong>Post-AI / EO 14412 Benchmark:</strong> End of 2030 (' + escapeHtml(aiLabel) + ")</span>"
+      + "</div><div class=\"race-grid\">";
+
     chains.forEach(function (chain) {
-      var r = chain.race, t = r.migration_target || {};
-      var gapHtml;
-      if (!t.date && r.projection && hasWindow) {
-        // No target: project the best case (activate soon, then the BIP-361 phase-out) and test it against the window.
+      var r = chain.race;
+      var t = r.migration_target || {};
+      var gapHtml = "";
+
+      if (!t.date && r.projection) {
         var pr = r.projection;
         var projected = now + (pr.best_case_activation_years || 0) + (pr.protection_lag_years || 0);
-        var pastDue = projected > qHigh;
-        gapHtml = '<div class="race-gap ' + (pastDue ? "race-gap-late" : "race-gap-tight") + '"><span class="race-gap-value">'
-          + (pastDue ? "Past due" : "At risk") + '</span><span class="race-gap-label">No target. Best-case protection lands '
-          + projected.toFixed(1) + (pastDue ? ", " + (projected - qHigh).toFixed(1) + " yr after the window closes" : ", inside the window") + "</span></div>"
+        var missAi = projected - aiTarget;
+        var intoQ = projected - qLow;
+        var isPastDue = projected > aiTarget;
+        gapHtml = '<div class="race-gap ' + (isPastDue ? "race-gap-late" : "race-gap-tight") + '">'
+          + '<span class="race-gap-value">' + (isPastDue ? "Past due" : "At risk") + "</span>"
+          + '<span class="race-gap-label">No target. Best-case protection lands ' + projected.toFixed(1)
+          + " (" + missAi.toFixed(1) + " yr past end-2030 benchmark; "
+          + (intoQ >= 0 ? intoQ.toFixed(1) + " yr into Q-Day window" : (-intoQ).toFixed(1) + " yr before Q-Day window")
+          + ")</span></div>"
           + '<div class="race-basis">' + escapeHtml(pr.basis) + "</div>";
-      } else if (!t.date) {
-        gapHtml = '<div class="race-gap race-gap-none"><span class="race-gap-value">No date</span><span class="race-gap-label">No migration target set</span></div>';
-      } else {
+      } else if (t.date) {
         var ty = ymToYear(t.date);
-        var gapLow = hasWindow ? qLow - ty : null;
-        var cls = gapLow === null ? "race-gap-none" : (gapLow >= 0 ? "race-gap-ok" : (qHigh - ty >= 0 ? "race-gap-tight" : "race-gap-late"));
-        var label = gapLow === null ? "Target " + escapeHtml(t.date)
-          : (gapLow >= 0 ? gapLow.toFixed(1) + " yr before the window opens"
-            : (qHigh - ty >= 0 ? "Lands " + (-gapLow).toFixed(1) + " yr after the window opens" : "Lands " + (ty - qHigh).toFixed(1) + " yr after the window closes"));
-        gapHtml = '<div class="race-gap ' + cls + '"><span class="race-gap-value">Target ' + escapeHtml(t.date) + '</span><span class="race-gap-label">' + label + '</span></div>';
+        var marginQ = qLow - ty;
+        var marginAi = aiTarget - ty;
+        var cls = (marginAi >= 0 && marginQ >= 0) ? "race-gap-ok" : (qHigh >= ty ? "race-gap-tight" : "race-gap-late");
+        var lbl = (marginAi >= 0 ? marginAi.toFixed(1) + " yr before end-2030 benchmark" : (-marginAi).toFixed(1) + " yr past end-2030")
+          + " · " + (marginQ >= 0 ? marginQ.toFixed(1) + " yr before Q-Day opens" : (-marginQ).toFixed(1) + " yr into Q-Day window");
+        gapHtml = '<div class="race-gap ' + cls + '"><span class="race-gap-value">Target ' + escapeHtml(t.date) + '</span><span class="race-gap-label">' + lbl + "</span></div>";
       }
 
-      out += '<div class="race-card"><div class="chain-header"><div><span class="chain-name">' + escapeHtml(chain.name) + '</span>'
-        + '<span class="chain-ticker">' + escapeHtml(chain.ticker) + '</span></div></div>'
+      out += '<div class="race-card"><div class="chain-header"><div><span class="chain-name">' + escapeHtml(chain.name)
+        + '</span><span class="chain-ticker">' + escapeHtml(chain.ticker) + "</span></div>" + statusBadge(chain.status) + "</div>"
         + gapHtml
-        + '<div class="race-basis">' + escapeHtml(t.basis) + '</div>'
+        + '<div class="race-basis">' + escapeHtml(t.basis || "") + "</div>"
         + '<h4 class="race-h">Checkpoints</h4><ul class="race-list">';
+
       (r.checkpoints || []).forEach(function (cp) {
-        var st = checkpointState(cp, now);
-        var label = escapeHtml(cp.label);
-        if (cp.source) label = '<a href="' + escapeHtml(cp.source) + '" target="_blank" rel="noopener">' + label + "</a>";
+        var st = cp.status === "done" ? "done" : (ymToYear(cp.due) && ymToYear(cp.due) < now ? "overdue" : "pending");
+        var lbl = linkOrText(cp.label, cp.source);
         out += '<li class="race-cp"><span class="race-pill race-pill-' + st + '">' + st + "</span>"
-          + '<div><div class="race-cp-label">' + label + ' <span class="race-due">due ' + escapeHtml(cp.due) + "</span></div>"
+          + '<div><div class="race-cp-label">' + lbl + ' <span class="race-due">due ' + escapeHtml(cp.due) + "</span></div>"
           + '<div class="race-cp-ev">' + escapeHtml(cp.evidence) + "</div></div></li>";
       });
-      out += '</ul><h4 class="race-h">Governance flags</h4><ul class="race-list">';
+
+      out += '</ul><h4 class="race-h">Governance &amp; Exposure Flags</h4><ul class="race-list">';
       (r.governance_flags || []).forEach(function (f) {
         out += '<li class="race-cp"><span class="race-pill race-flag-' + escapeHtml(f.state) + '">' + escapeHtml(f.state) + "</span>"
           + '<div><div class="race-cp-label">' + escapeHtml(f.label) + '</div><div class="race-cp-ev">' + escapeHtml(f.detail) + "</div></div></li>";
@@ -855,162 +556,306 @@
     el.innerHTML = out;
   }
 
-  // ─────────────────────────────────────────
-  // 7a. Funding Chart
-  // ─────────────────────────────────────────
-  function renderFundingChart(funding) {
-    var annual = funding.annual || [];
-    var years = annual.map(function (a) { return a.year; });
+  // 8. PQC Adoption & Crypto-Agility Matrix (with category filters)
+  function renderPqcTable(adoption) {
+    var rows = adoption.deployments || [];
+    var cats = ["all"].concat(adoption.categories || ["browser", "messaging", "cloud", "os"]);
+    var active = "all";
+    var filterEl = $("pqcCategoryFilters");
+    var bodyEl = $("pqcTableBody");
 
-    var countries = [
+    function draw() {
+      filterEl.innerHTML = cats.map(function (c) {
+        var lbl = c === "all" ? "All (" + rows.length + ")" : c.toUpperCase();
+        return '<button type="button" class="filter-pill' + (active === c ? " active" : "") + '" data-cat="' + c + '">' + escapeHtml(lbl) + "</button>";
+      }).join("");
+      filterEl.querySelectorAll("button").forEach(function (btn) {
+        btn.onclick = function () { active = btn.getAttribute("data-cat"); draw(); };
+      });
+
+      var shown = rows.filter(function (r) { return active === "all" || r.category === active; });
+      bodyEl.innerHTML = shown.map(function (r) {
+        var entityHtml = linkOrText(r.entity, r.source);
+        return "<tr>"
+          + '<td><span class="pqc-entity">' + entityHtml + '</span><span class="pqc-note">' + escapeHtml(r.note || "") + "</span></td>"
+          + '<td style="text-transform:capitalize;color:var(--text-muted);">' + escapeHtml(r.category) + "</td>"
+          + "<td>" + statusBadge(r.status) + "</td>"
+          + "<td>" + escapeHtml(r.deployment_mode || r.standard || "—") + "</td>"
+          + '<td style="color:var(--text-muted);">' + escapeHtml(r.crypto_agility || "—") + "</td>"
+          + '<td style="font-family:var(--mono);color:var(--text-muted);">' + escapeHtml(r.date || "—") + "</td>"
+          + "</tr>";
+      }).join("");
+    }
+    draw();
+  }
+
+  // 9. Blockchain 8-Chain Readiness Grid
+  function renderBlockchain(blockchain) {
+    var chains = blockchain.chains || [];
+    $("blockchainGrid").innerHTML = chains.map(function (c) {
+      return '<div class="chain-card">'
+        + '<div class="chain-header"><div><span class="chain-name">' + escapeHtml(c.name) + '</span><span class="chain-ticker">' + escapeHtml(c.ticker) + "</span></div>" + statusBadge(c.status) + "</div>"
+        + '<div class="chain-detail">' + escapeHtml(c.detail || "") + "</div>"
+        + '<div class="chain-exposure"><strong>Exposure:</strong> ' + escapeHtml(c.exposure || "") + "</div>"
+        + "</div>";
+    }).join("");
+  }
+
+  // 10. Policy Mandates & Insurance Signals
+  function renderPolicyAndInsurance(policy, insurance) {
+    var pHtml = '<h4 class="subsection-title">Government Mandates &amp; Advisories</h4>';
+    var mandates = (policy && policy.mandates) || [];
+    mandates.forEach(function (m) {
+      var badge = m.enforceable ? '<span class="status-badge badge-ORANGE">Enforceable Mandate</span>' : '<span class="status-badge badge-CYAN">Federal Advisory</span>';
+      var title = linkOrText(m.instrument, m.source);
+      pHtml += '<div class="mandate-item"><div class="mandate-head"><span class="mandate-title">' + title + "</span>" + badge + "</div>"
+        + '<div style="font-size:0.78rem;color:var(--text-muted);">' + escapeHtml(m.jurisdiction) + " &middot; " + escapeHtml(m.date) + "</div>"
+        + (m.summary ? '<p style="font-size:0.8rem;color:var(--text-muted);margin-top:6px;">' + escapeHtml(m.summary) + "</p>" : "");
+      if (m.enforcement_deadlines && m.enforcement_deadlines.length) {
+        pHtml += '<ul class="deadline-list">' + m.enforcement_deadlines.map(function (d) {
+          return '<li><span class="deadline-date">' + escapeHtml(d.deadline) + "</span>" + escapeHtml(d.scope) + "</li>";
+        }).join("") + "</ul>";
+      }
+      pHtml += "</div>";
+    });
+    $("policyCard").innerHTML = pHtml;
+
+    var ins = insurance || {};
+    var iBadge = ins.status === "no_requirements" ? '<span class="status-badge badge-GREEN">No Requirements Yet</span>' : '<span class="status-badge badge-ORANGE">Active Signal</span>';
+    var iHtml = '<div class="mandate-head"><h4 class="subsection-title" style="margin-bottom:0;">Cyber Insurance Watch</h4>' + iBadge + "</div>"
+      + '<p style="font-size:0.82rem;color:var(--text-muted);margin-top:8px;">' + escapeHtml(ins.status_label || "No carrier requirements detected") + ". Cyber carrier PQC underwriting requirements are an ORANGE Policy trigger.</p>"
+      + '<ul class="watch-bullets">' + (ins.watch_items || []).map(function (w) { return "<li>" + escapeHtml(w) + "</li>"; }).join("") + "</ul>"
+      + '<div class="telemetry-foot">Last reviewed: ' + escapeHtml((ins.metadata && ins.metadata.last_updated) || "—") + "</div>";
+    $("insuranceCard").innerHTML = iHtml;
+  }
+
+  // 11. Hardware Chart
+  function renderHardwareChart(hardware) {
+    var ms = (hardware && hardware.milestones) || [];
+    var physical = ms.filter(function (m) { return m.physical_qubits; }).map(function (m) {
+      return { x: ymToYear(m.date), y: m.physical_qubits, label: m.vendor + " — " + m.event };
+    });
+    var logical = ms.filter(function (m) { return m.logical_qubits; }).map(function (m) {
+      return { x: ymToYear(m.date), y: m.logical_qubits, label: m.vendor + " — " + m.event };
+    });
+
+    new Chart($("hardwareChart").getContext("2d"), {
+      type: "scatter",
+      data: {
+        datasets: [
+          { label: "Physical Qubits", data: physical, backgroundColor: "#38bdf8", pointRadius: 5 },
+          { label: "Logical Qubits (Error-Corrected)", data: logical, backgroundColor: "#22c55e", pointRadius: 7, pointStyle: "rectRot" }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { type: "linear", ticks: { color: "#94a3b8", callback: function (v) { return Math.round(v); } }, grid: { color: "rgba(36,52,79,0.4)" } },
+          y: { type: "logarithmic", ticks: { color: "#94a3b8" }, grid: { color: "rgba(36,52,79,0.4)" }, title: { display: true, text: "Qubit count (log scale)", color: "#94a3b8" } }
+        },
+        plugins: {
+          legend: { labels: { color: "#cbd5e1" } },
+          tooltip: { callbacks: { label: function (ctx) { return ctx.raw.label + " (" + ctx.raw.y + ")"; } } }
+        }
+      }
+    });
+  }
+
+  // 12. Vendor & Gov Roadmaps (from data/roadmaps/commitments.json)
+  function renderRoadmaps(roadmaps) {
+    var list = (roadmaps && roadmaps.commitments) || [];
+    $("roadmapTargets").innerHTML = list.map(function (c) {
+      var yr = c.target_year ? String(c.target_year) : "Undated";
+      return '<div class="roadmap-chip">'
+        + '<div class="roadmap-chip-top"><span class="roadmap-entity">' + escapeHtml(c.entity) + '</span><span class="roadmap-year">' + escapeHtml(yr) + "</span></div>"
+        + '<div style="color:#cbd5e1;font-size:0.8rem;">' + escapeHtml(c.commitment) + "</div>"
+        + '<div style="color:var(--text-dim);font-size:0.73rem;margin-top:4px;">' + escapeHtml(c.program || "") + " &middot; " + escapeHtml(c.status || "") + "</div>"
+        + "</div>";
+    }).join("");
+  }
+
+  // 13. DiVincenzo Scorecard
+  function renderDiVincenzo(dv) {
+    if (!dv || !dv.vendors) return;
+    var core = (dv.criteria && dv.criteria.core) || [];
+    var net = (dv.criteria && dv.criteria.networking) || [];
+    var allCrit = core.concat(net);
+    var levels = dv.status_levels || {};
+
+    var html = '<table class="dv-table"><thead><tr><th>Vendor / Platform</th>';
+    allCrit.forEach(function (c) { html += '<th title="' + escapeHtml(c.name) + '">' + escapeHtml(c.id) + "</th>"; });
+    html += "<th>Core Score</th></tr></thead><tbody>";
+
+    var scoreMap = { not_demonstrated: 0, partial: 1, demonstrated: 2, scalable: 3 };
+    dv.vendors.forEach(function (v) {
+      var coreScore = core.reduce(function (acc, c) {
+        var st = v.assessments && v.assessments[c.id] ? v.assessments[c.id].status : "not_demonstrated";
+        return acc + (scoreMap[st] || 0);
+      }, 0);
+      html += '<tr><td><strong>' + escapeHtml(v.name) + '</strong><br><span style="font-size:0.74rem;color:var(--text-muted);">' + escapeHtml(v.platform || "") + "</span></td>";
+      allCrit.forEach(function (c) {
+        var a = v.assessments && v.assessments[c.id];
+        var st = (a && a.status) || "not_demonstrated";
+        var col = (levels[st] && levels[st].color) || "#64748b";
+        var tip = (a && a.metric ? a.metric + " — " : "") + ((a && a.evidence) || st);
+        html += '<td title="' + escapeHtml(tip) + '"><span class="dv-dot" style="background:' + escapeHtml(col) + ';"></span></td>';
+      });
+      html += '<td style="font-family:var(--mono);font-weight:700;">' + coreScore + "/" + (core.length * 3) + "</td></tr>";
+    });
+    html += "</tbody></table>";
+    $("dvScorecard").innerHTML = html;
+
+    $("dvLegend").innerHTML = Object.keys(levels).map(function (k) {
+      return '<span class="dv-legend-item"><span class="dv-dot" style="background:' + escapeHtml(levels[k].color) + ';"></span>' + escapeHtml(levels[k].label) + "</span>";
+    }).join("");
+  }
+
+  // 14. Milestone Timeline
+  function renderMilestoneTimeline(timeline) {
+    var ms = ((timeline && timeline.milestones) || []).slice().reverse();
+    var el = $("milestoneTimeline");
+    var btn = $("milestoneToggle");
+
+    function draw(all) {
+      var slice = all ? ms : ms.slice(0, 8);
+      el.innerHTML = slice.map(function (m) {
+        return '<div class="triggered-item">'
+          + '<span class="triggered-date">' + escapeHtml(m.date) + "</span>"
+          + '<span class="level-badge badge-NEUTRAL">' + escapeHtml(m.category) + "</span>"
+          + '<div class="triggered-event"><strong>' + escapeHtml(m.event) + '</strong><span class="triggered-meta">' + escapeHtml(m.significance || "") + "</span></div>"
+          + "</div>";
+      }).join("");
+    }
+    var expanded = false;
+    draw(false);
+    if (ms.length > 8) {
+      btn.hidden = false;
+      btn.textContent = "Show all " + ms.length + " milestones";
+      btn.onclick = function () {
+        expanded = !expanded;
+        draw(expanded);
+        btn.setAttribute("aria-expanded", String(expanded));
+        btn.textContent = expanded ? "Show fewer" : "Show all " + ms.length + " milestones";
+      };
+    }
+  }
+
+  // 15. Context Signals: Funding, arXiv, GitHub PQC
+  function renderFundingChart(funding) {
+    var annual = (funding && funding.annual) || [];
+    var years = annual.map(function (a) { return a.year; });
+    var regions = [
       { key: "china", label: "China", color: "#ef4444" },
-      { key: "us", label: "United States", color: "#4589ff" },
-      { key: "eu", label: "European Union", color: "#22c55e" },
-      { key: "uk", label: "United Kingdom", color: "#a78bfa" },
+      { key: "us", label: "US", color: "#38bdf8" },
+      { key: "eu", label: "EU", color: "#22c55e" },
+      { key: "uk", label: "UK", color: "#a78bfa" },
       { key: "japan", label: "Japan", color: "#f97316" },
       { key: "other", label: "Other", color: "#64748b" }
     ];
-
-    var datasets = countries.map(function (c) {
-      return {
-        label: c.label,
-        data: annual.map(function (a) { return a[c.key] || 0; }),
-        backgroundColor: c.color,
-        borderColor: "transparent",
-        borderWidth: 0
-      };
-    });
-
-    var ctx = $("fundingChart").getContext("2d");
-    new Chart(ctx, {
+    new Chart($("fundingChart").getContext("2d"), {
       type: "bar",
       data: {
         labels: years,
-        datasets: datasets
+        datasets: regions.map(function (r) {
+          return { label: r.label, data: annual.map(function (a) { return a[r.key] || 0; }), backgroundColor: r.color };
+        })
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            labels: { color: "#94a3b8", font: { family: "system-ui", size: 11 } }
-          },
-          tooltip: {
-            callbacks: {
-              label: function (context) {
-                return context.dataset.label + ": $" + context.raw.toFixed(1) + "B";
-              }
-            }
-          }
-        },
         scales: {
-          x: {
-            stacked: true,
-            ticks: { color: "#64748b" },
-            grid: { color: "rgba(51, 65, 85, 0.3)" }
-          },
-          y: {
-            stacked: true,
-            title: { display: true, text: "USD Billions", color: "#94a3b8" },
-            ticks: { color: "#64748b" },
-            grid: { color: "rgba(51, 65, 85, 0.3)" }
-          }
-        }
+          x: { stacked: true, ticks: { color: "#94a3b8" }, grid: { display: false } },
+          y: { stacked: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(36,52,79,0.4)" } }
+        },
+        plugins: { legend: { labels: { color: "#94a3b8", boxWidth: 10, font: { size: 10 } } } }
       }
     });
-
-    // Cumulative note
-    var noteEl = $("fundingNote");
-    noteEl.innerHTML = "Cumulative total: <strong>$" + (funding.cumulative_total_bn || 0).toFixed(1) + "B</strong> across all tracked countries.";
+    var cum = annual.reduce(function (s, a) { return s + (a.total || 0); }, 0);
+    $("fundingNote").textContent = "Cumulative tracked series: $" + cum.toFixed(1) + "B across " + years.length + " years.";
   }
 
-  // ─────────────────────────────────────────
-  // 7b. Research Velocity (arXiv)
-  // ─────────────────────────────────────────
   function renderArxivChart(arxiv) {
-    var canvasEl = $("arxivChart");
+    if (!arxiv || !arxiv.categories) return;
+    var cats = arxiv.categories;
+    var first = cats[Object.keys(cats)[0]];
+    var labels = first ? first.monthly.map(function (m) { return m.date; }) : [];
+    var colors = { shor_implementation: "#f97316", pqc_deployment: "#38bdf8", error_correction: "#22c55e" };
 
-    if (!arxiv || !arxiv.categories) {
-      var parent = canvasEl.parentNode;
-      parent.innerHTML = '<div class="placeholder-msg"><span class="placeholder-icon">&#128202;</span>Collecting data... arXiv paper counts will appear here once processing completes.</div>';
-      return;
-    }
-
-    var categories = arxiv.categories;
-    var catKeys = Object.keys(categories);
-
-    var catColors = {
-      shor_implementation: "#ef4444",
-      pqc_deployment: "#22c55e",
-      error_correction: "#8b5cf6"
-    };
-
-    // Build labels from first category (all should share same dates)
-    var firstCat = categories[catKeys[0]];
-    var labels = firstCat.monthly.map(function (m) { return m.date; });
-
-    var datasets = catKeys.map(function (key) {
-      var cat = categories[key];
-      return {
-        label: cat.label || key,
-        data: cat.monthly.map(function (m) { return m.count; }),
-        borderColor: catColors[key] || "#06b6d4",
-        backgroundColor: "transparent",
-        pointRadius: 2,
-        pointHoverRadius: 5,
-        borderWidth: 2,
-        tension: 0.3
-      };
-    });
-
-    var ctx = canvasEl.getContext("2d");
-    new Chart(ctx, {
+    new Chart($("arxivChart").getContext("2d"), {
       type: "line",
       data: {
         labels: labels,
-        datasets: datasets
+        datasets: Object.keys(cats).map(function (k) {
+          return {
+            label: cats[k].label,
+            data: cats[k].monthly.map(function (m) { return m.count; }),
+            borderColor: colors[k] || "#94a3b8",
+            tension: 0.25,
+            pointRadius: 0,
+            borderWidth: 2
+          };
+        })
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            labels: { color: "#94a3b8", font: { family: "system-ui", size: 11 } }
-          }
-        },
         scales: {
-          x: {
-            ticks: {
-              color: "#64748b",
-              maxTicksLimit: 12,
-              maxRotation: 45
-            },
-            grid: { color: "rgba(51, 65, 85, 0.3)" }
-          },
-          y: {
-            title: { display: true, text: "Papers / month", color: "#94a3b8" },
-            ticks: { color: "#64748b" },
-            grid: { color: "rgba(51, 65, 85, 0.3)" },
-            beginAtZero: true
-          }
-        }
+          x: { ticks: { color: "#94a3b8", maxTicksLimit: 6 }, grid: { display: false } },
+          y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(36,52,79,0.4)" } }
+        },
+        plugins: { legend: { labels: { color: "#94a3b8", boxWidth: 10, font: { size: 10 } } } }
       }
     });
   }
 
-  // ─────────────────────────────────────────
-  // 8. Mosca's Theorem Calculator
-  // ─────────────────────────────────────────
+  function renderGithubPqcChart(gh) {
+    if (!gh) return;
+    var monthly = gh.monthly_activity || [];
+    new Chart($("githubPqcChart").getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: monthly.map(function (m) { return m.date; }),
+        datasets: [{
+          label: "New PQC repos / mo",
+          data: monthly.map(function (m) { return m.new_repos || 0; }),
+          backgroundColor: "rgba(129, 140, 248, 0.75)"
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color: "#94a3b8", maxTicksLimit: 6 }, grid: { display: false } },
+          y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(36,52,79,0.4)" } }
+        },
+        plugins: { legend: { labels: { color: "#94a3b8", boxWidth: 10, font: { size: 10 } } } }
+      }
+    });
+
+    var repos = gh.repos || [];
+    var totalRepos = gh.topic_stats ? gh.topic_stats.total_repos : 0;
+    var strip = '<div class="repo-mini-row"><span>topic:post-quantum-cryptography</span><span>' + escapeHtml(totalRepos) + " repos</span></div>";
+    repos.forEach(function (r) {
+      strip += '<div class="repo-mini-row"><span>' + escapeHtml(r.name) + "</span><span>\u2605 " + escapeHtml(r.stars) + "</span></div>";
+    });
+    $("githubRepoStrip").innerHTML = strip;
+  }
+
+  // 16. Fixed Mosca's Theorem Calculator (PR #1 math fix + dual presets)
   function initMosca(qday) {
-    var midpoint = qday.estimate ? qday.estimate.midpoint_years : 15;
+    var hwMid = Math.max(1, Math.round((qday && qday.estimate && qday.estimate.midpoint_years) || 6));
+    var postAiYr = Math.max(1, ((qday && qday.post_ai_horizon && qday.post_ai_horizon.target_year) || 2030) - new Date().getFullYear());
     var threatSlider = $("threatSlider");
-
-    // Set initial threat value from Q-Day estimate
-    threatSlider.value = Math.round(midpoint);
-    $("threatValue").textContent = Math.round(midpoint);
-
     var shelfSlider = $("shelfLifeSlider");
     var migrationSlider = $("migrationSlider");
+    var btnHw = $("presetHardware");
+    var btnAi = $("presetPostAi");
+
+    btnHw.textContent = "Hardware Q-Day (" + hwMid + " yr)";
+    btnAi.textContent = "Post-AI / EO 14412 (" + postAiYr + " yr)";
+    threatSlider.value = hwMid;
+    btnHw.classList.add("active");
 
     function updateMosca() {
       var shelf = parseInt(shelfSlider.value, 10);
@@ -1024,43 +869,50 @@
       var need = shelf + migration;
       var resultEl = $("moscaResult");
       var textEl = $("moscaResultText");
-
-      // Remove previous classes
       resultEl.className = "mosca-result";
 
+      // PR #1 fix: deadline to begin is Z - X - Y, so shortfall is always (X + Y) - Z
       if (need > threat) {
         var over = need - threat;
         resultEl.classList.add("mosca-result-danger");
-        if (over > migration) {
-          textEl.textContent = "\u26A0\uFE0F You should have started " + (over - migration) + " year" + (over - migration !== 1 ? "s" : "") + " ago";
-        } else {
-          textEl.textContent = "\u26A0\uFE0F Start migration now \u2014 you are " + over + " year" + (over !== 1 ? "s" : "") + " behind";
-        }
+        textEl.textContent = "\u26A0\uFE0F You should have started " + over + " year" + (over !== 1 ? "s" : "") + " ago (X + Y = " + need + " yr vs Z = " + threat + " yr)";
       } else if (need === threat) {
         resultEl.classList.add("mosca-result-warning");
-        textEl.textContent = "\u26A0 You need to start this year";
+        textEl.textContent = "\u26A0 You need to start immediately (zero margin: X + Y = Z = " + threat + " yr)";
       } else {
         var margin = threat - need;
         resultEl.classList.add("mosca-result-safe");
-        textEl.textContent = "\u2705 You have " + margin + " year" + (margin !== 1 ? "s" : "") + " of margin";
+        textEl.textContent = "\u2705 You have " + margin + " year" + (margin !== 1 ? "s" : "") + " of margin before migration must begin";
       }
 
-      // Update visual timeline bar
-      var maxYears = Math.max(shelf + migration, threat, 1);
-      var barWidth = 100; // percent
-      var pxPerYear = barWidth / maxYears;
-
+      var maxYears = Math.max(need, threat, 1);
+      var pxPerYear = 100 / maxYears;
       $("moscaBarShelf").style.width = (shelf * pxPerYear) + "%";
       $("moscaBarMigration").style.left = (shelf * pxPerYear) + "%";
       $("moscaBarMigration").style.width = (migration * pxPerYear) + "%";
       $("moscaBarThreat").style.left = Math.min(threat * pxPerYear, 99) + "%";
     }
 
+    btnHw.onclick = function () {
+      threatSlider.value = hwMid;
+      btnHw.classList.add("active");
+      btnAi.classList.remove("active");
+      updateMosca();
+    };
+    btnAi.onclick = function () {
+      threatSlider.value = postAiYr;
+      btnAi.classList.add("active");
+      btnHw.classList.remove("active");
+      updateMosca();
+    };
+
     shelfSlider.addEventListener("input", updateMosca);
     migrationSlider.addEventListener("input", updateMosca);
-    threatSlider.addEventListener("input", updateMosca);
-
+    threatSlider.addEventListener("input", function () {
+      btnHw.classList.remove("active");
+      btnAi.classList.remove("active");
+      updateMosca();
+    });
     updateMosca();
   }
-
 })();
