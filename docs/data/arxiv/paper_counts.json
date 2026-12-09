@@ -1,7 +1,7 @@
 {
   "metadata": {
     "source": "arxiv API",
-    "last_updated": "2026-12-08",
+    "last_updated": "2026-12-09",
     "mock": false
   },
   "categories": {
@@ -150,7 +150,7 @@
         },
         {
           "date": "2026-12",
-          "count": 0
+          "count": 1
         }
       ]
     },
@@ -299,7 +299,7 @@
         },
         {
           "date": "2026-12",
-          "count": 10
+          "count": 11
         }
       ]
     },
@@ -596,7 +596,7 @@
     },
     {
       "date": "2026-12",
-      "total": 13
+      "total": 15
     }
   ]
 }
