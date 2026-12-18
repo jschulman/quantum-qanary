@@ -93,6 +93,40 @@ class AlertCheckerTest(unittest.TestCase):
             self.assertEqual(out["current_level"], expected_max)
         self.assertTrue(out["metadata"]["last_checked"].endswith("Z"))
 
+    def test_unchanged_alerts_publish_a_fresh_check_each_utc_day(self):
+        import json
+        import shutil
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(ac, "BASE_DIR", tmp),
+            patch.object(ac, "datetime") as clock,
+            patch.object(sys, "argv", ["alert_checker.py"]),
+            patch("builtins.print"),
+        ):
+            # Hold the signal inputs fixed and exercise the actual CLI write path.
+            shutil.copytree(Path(ROOT) / "data", Path(tmp) / "data")
+            status = Path(tmp) / "data/alerts/status.json"
+            status.write_text('{"baseline_events": []}', encoding="utf-8")
+            clock.now.return_value = datetime(2026, 12, 4, 7, tzinfo=timezone.utc)
+            ac.main()
+            before = json.loads(status.read_text(encoding="utf-8"))
+
+            clock.now.return_value = datetime(2026, 12, 18, 7, tzinfo=timezone.utc)
+            ac.main()
+            after = json.loads(status.read_text(encoding="utf-8"))
+            self.assertEqual(after["metadata"]["last_updated"], "2026-12-18")
+            self.assertEqual(after["metadata"]["last_checked"], "2026-12-18T07:00:00Z")
+            before["metadata"].update(last_updated="2026-12-18", last_checked="2026-12-18T07:00:00Z")
+            self.assertEqual(after, before)
+
+            clock.now.return_value = datetime(2026, 12, 18, 8, tzinfo=timezone.utc)
+            ac.main()
+            self.assertEqual(json.loads(status.read_text(encoding="utf-8")), after)
+
     def test_tracks_flip_back_to_yellow_when_orange_evidence_removed(self):
         # Proves alerts are computed (no sticky one-way latch) using a 100% isolated fixture
         # so future production data escalations can never break CI.

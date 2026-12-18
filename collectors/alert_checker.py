@@ -517,8 +517,9 @@ def main():
                 and prior.get("triggered") == out.get("triggered")
                 and prior.get("watch_items") == out.get("watch_items")
             )
-            if same:
-                print("\nAlert state unchanged; leaving status.json untouched to avoid no-op diff.")
+            # Freshness probes read the UTC evaluation date even when levels hold.
+            if same and prior.get("metadata", {}).get("last_updated") == out["metadata"]["last_updated"]:
+                print("\nAlert state unchanged since today's check; leaving status.json untouched.")
                 return
         except (OSError, json.JSONDecodeError):
             pass
