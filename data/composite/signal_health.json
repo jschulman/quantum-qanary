@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "canary": "quantum",
   "as_of": "2026-12-19",
-  "last_checked": "2026-12-19T15:28:14Z",
+  "last_checked": "2026-12-19T15:33:46Z",
   "last_observed": "2026-12-19",
   "ok": true,
   "gate": "pass",
@@ -12,7 +12,7 @@
     "arxiv": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-19T15:28:14Z",
+      "last_checked": "2026-12-19T15:33:46Z",
       "last_observed": "2026-12-18",
       "n_records": 36,
       "n_nonzero": 36,
@@ -30,7 +30,7 @@
     "github_pqc": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-19T15:28:14Z",
+      "last_checked": "2026-12-19T15:33:46Z",
       "last_observed": "2026-12-18",
       "n_records": 3,
       "n_nonzero": 3,
@@ -48,7 +48,7 @@
     "tls_pqc": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-19T15:28:14Z",
+      "last_checked": "2026-12-19T15:33:46Z",
       "last_observed": "2026-12-04",
       "n_records": 2,
       "n_nonzero": 2,
@@ -66,7 +66,7 @@
     "btc_pq_status": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-19T15:28:14Z",
+      "last_checked": "2026-12-19T15:33:46Z",
       "last_observed": "2026-12-09",
       "n_records": 2,
       "n_nonzero": 2,
@@ -84,7 +84,7 @@
     "cirg_watch": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-19T15:28:14Z",
+      "last_checked": "2026-12-19T15:33:46Z",
       "last_observed": "2026-12-04",
       "n_records": 1,
       "n_nonzero": 1,
@@ -120,7 +120,7 @@
     "qday_distance": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-19T15:28:14Z",
+      "last_checked": "2026-12-19T15:33:46Z",
       "last_observed": "2026-12-19",
       "n_records": 1,
       "n_nonzero": 1,

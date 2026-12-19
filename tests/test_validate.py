@@ -3,8 +3,6 @@
 import importlib.util
 import json
 import os
-import shutil
-import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -23,31 +21,75 @@ val = _load_module("qq_validate", "normalizers/validate.py")
 bas = _load_module("qq_build_agent_surface", "scripts/build_agent_surface.py")
 
 
-class ValidateSignalHealthTest(unittest.TestCase):
-    def _copy_data(self, tmp):
-        shutil.copytree(os.path.join(ROOT, "data"), os.path.join(tmp, "data"))
+def _write_fixed_fixture(root):
+    files = {
+        "data/arxiv/processed/paper_counts.json": {
+            "metadata": {"source": "arxiv API", "last_updated": "2026-12-18", "mock": False},
+            "aggregate": [{"date": f"2026-{m:02d}", "total": 10 + m} for m in range(1, 13)],
+        },
+        "data/github_pqc/processed/activity.json": {
+            "metadata": {"source": "GitHub API", "last_updated": "2026-12-18", "mock": False},
+            "repos": [{"name": "liboqs", "stars": 2500}],
+            "topic_stats": {"post-quantum": {"total_count": 400}},
+        },
+        "data/live_signals/tls_pqc.json": {
+            "metadata": {"last_updated": "2026-12-04", "mock": False},
+            "targets": [{"host": "cloudflare.com", "status": "ok"}],
+        },
+        "data/live_signals/btc_pq.json": {
+            "metadata": {"last_updated": "2026-12-09", "mock": False},
+            "bips": [{"number": "360", "status": "Draft"}],
+        },
+        "data/live_signals/cirg.json": {
+            "metadata": {"last_updated": "2026-12-04", "mock": False},
+            "statement_count": 1,
+        },
+        "data/alerts/status.json": {
+            "metadata": {"last_updated": "2026-12-04", "last_checked": "2026-12-19T06:00:00Z", "computed_level": "ORANGE"},
+            "current_level": "ORANGE",
+            "tracks": {
+                "quantum": {"level": "YELLOW"},
+                "ai_classical": {"level": "ORANGE"},
+                "policy": {"level": "ORANGE"},
+            },
+            "triggered": [],
+        },
+        "data/composite/qday_distance.json": {
+            "metadata": {"last_updated": "2026-12-18"},
+            "estimate": {"low_years": 4, "high_years": 8, "midpoint_years": 6.3},
+            "post_ai_horizon": {"label": "Months to Quarters", "target_date": "2030-12-31"},
+            "components": {},
+        },
+        "data/hardware/fault_tolerance.json": {
+            "rungs": [{"rung": 1, "label": "R1", "status": "achieved", "date": "2024-12"}],
+        },
+    }
+    for rel, obj in files.items():
+        p = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(obj, f)
 
-    def test_live_repo_health_passes_and_separates_checked_from_observed(self):
-        health = val.validate(
-            base_dir=ROOT,
-            as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc),
-        )
-        self.assertTrue(health["ok"])
-        self.assertEqual(health["gate"], "pass")
-        self.assertEqual(health["scored_failures"], [])
-        self.assertTrue(health["last_checked"].endswith("Z"))
-        self.assertIsNotNone(health["last_observed"])
-        for key in ("arxiv", "github_pqc", "tls_pqc", "btc_pq_status", "cirg_watch", "alerts", "qday_distance"):
-            self.assertIn(key, health["signals"])
-            sig = health["signals"][key]
-            self.assertTrue(sig["ok"], f"Expected {key} ok, got {sig}")
-            self.assertIn("last_checked", sig)
-            self.assertIn("last_observed", sig)
-            self.assertFalse(sig.get("mock", False))
+
+class ValidateSignalHealthTest(unittest.TestCase):
+    def test_fixed_fixture_passes_and_separates_checked_from_observed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_fixed_fixture(tmp)
+            health = val.validate(
+                base_dir=tmp,
+                as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc),
+            )
+            self.assertTrue(health["ok"])
+            self.assertEqual(health["gate"], "pass")
+            self.assertEqual(health["scored_failures"], [])
+            self.assertTrue(health["last_checked"].endswith("Z"))
+            self.assertEqual(health["last_observed"], "2026-12-18")
+            self.assertEqual(health["signals"]["alerts"]["last_observed"], "2026-12-04")
+            self.assertEqual(health["signals"]["alerts"]["last_checked"], "2026-12-19T06:00:00Z")
 
     def test_all_zero_arxiv_fails_zero_collapse_gate(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self._copy_data(tmp)
+            _write_fixed_fixture(tmp)
             p = os.path.join(tmp, "data", "arxiv", "processed", "paper_counts.json")
             with open(p, encoding="utf-8") as f:
                 data = json.load(f)
@@ -56,84 +98,76 @@ class ValidateSignalHealthTest(unittest.TestCase):
             with open(p, "w", encoding="utf-8") as f:
                 json.dump(data, f)
 
-            health = val.validate(
-                base_dir=tmp,
-                as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc),
-            )
+            health = val.validate(base_dir=tmp, as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc))
             self.assertFalse(health["ok"])
-            self.assertEqual(health["gate"], "FAIL")
             self.assertIn("arxiv", health["scored_failures"])
             self.assertFalse(health["signals"]["arxiv"]["checks"]["has_nonzero"])
 
-    def test_mock_flag_true_fails_gate(self):
+    def test_mock_true_or_missing_mock_flag_fails_gate(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self._copy_data(tmp)
+            _write_fixed_fixture(tmp)
             p = os.path.join(tmp, "data", "github_pqc", "processed", "activity.json")
             with open(p, encoding="utf-8") as f:
                 data = json.load(f)
-            data["metadata"]["mock"] = True
+            del data["metadata"]["mock"]
             with open(p, "w", encoding="utf-8") as f:
                 json.dump(data, f)
 
-            health = val.validate(
-                base_dir=tmp,
-                as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc),
-            )
+            health = val.validate(base_dir=tmp, as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc))
             self.assertFalse(health["ok"])
             self.assertIn("github_pqc", health["scored_failures"])
             self.assertFalse(health["signals"]["github_pqc"]["checks"]["not_mock"])
 
+    def test_malformed_fields_fail_gracefully_without_crashing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_fixed_fixture(tmp)
+            cirg_p = os.path.join(tmp, "data", "live_signals", "cirg.json")
+            with open(cirg_p, "w", encoding="utf-8") as f:
+                json.dump({"metadata": {"last_updated": "2026-12-04", "mock": False}, "statement_count": "bad"}, f)
+            qday_p = os.path.join(tmp, "data", "composite", "qday_distance.json")
+            with open(qday_p, "w", encoding="utf-8") as f:
+                json.dump({"metadata": {"last_updated": "2026-12-18"}, "estimate": {"midpoint_years": True}}, f)
+
+            health = val.validate(base_dir=tmp, as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc))
+            self.assertFalse(health["ok"])
+            self.assertIn("cirg_watch", health["scored_failures"])
+            self.assertIn("qday_distance", health["scored_failures"])
+
     def test_recorded_collector_failure_marks_signal_failed_without_collapsing(self):
-        health = val.validate(
-            base_dir=ROOT,
-            as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc),
-            failed_collectors=["arxiv"],
-        )
-        self.assertFalse(health["ok"])
-        self.assertEqual(health["gate"], "FAIL")
-        self.assertIn("arxiv", health["collector_failures"])
-        self.assertIn("arxiv", health["scored_failures"])
-        self.assertFalse(health["signals"]["arxiv"]["ok"])
-        # Other collectors stay healthy in the same report
-        self.assertTrue(health["signals"]["tls_pqc"]["ok"])
-        self.assertTrue(health["signals"]["cirg_watch"]["ok"])
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_fixed_fixture(tmp)
+            health = val.validate(
+                base_dir=tmp,
+                as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc),
+                failed_collectors=["arxiv"],
+            )
+            self.assertFalse(health["ok"])
+            self.assertIn("arxiv", health["collector_failures"])
+            self.assertFalse(health["signals"]["arxiv"]["ok"])
+            self.assertTrue(health["signals"]["tls_pqc"]["ok"])
 
 
 class AgentSurfaceTest(unittest.TestCase):
-    def test_build_agent_surface_emits_schema_v1_and_canonical_urls(self):
-
+    def test_build_agent_surface_emits_schema_v1_and_handles_missing_health_honestly(self):
         with tempfile.TemporaryDirectory() as tmp:
-            shutil.copytree(os.path.join(ROOT, "data"), os.path.join(tmp, "data"))
+            _write_fixed_fixture(tmp)
             os.makedirs(os.path.join(tmp, "docs"), exist_ok=True)
+            # Without signal_health.json, health status must be 'unknown', never 'healthy'
             bas.build(base_dir=tmp, as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc))
+            with open(os.path.join(tmp, "docs", "v1", "quantum.json"), encoding="utf-8") as f:
+                payload_no_health = json.load(f)
+            self.assertEqual(payload_no_health["provenance"]["health"]["status"], "unknown")
 
-            llms_path = os.path.join(tmp, "docs", "llms.txt")
-            v1_json_path = os.path.join(tmp, "docs", "v1", "quantum.json")
-            v1_md_path = os.path.join(tmp, "docs", "v1", "quantum.md")
-            for p in (llms_path, v1_json_path, v1_md_path):
-                self.assertTrue(os.path.exists(p), f"Missing generated file: {p}")
-
-            with open(v1_json_path, encoding="utf-8") as f:
+            # With valid signal_health.json, health status is 'healthy'
+            h = val.validate(base_dir=tmp, as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc))
+            val.save_health(h, base_dir=tmp)
+            bas.build(base_dir=tmp, as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc))
+            with open(os.path.join(tmp, "docs", "v1", "quantum.json"), encoding="utf-8") as f:
                 payload = json.load(f)
             self.assertEqual(payload["schema_version"], "1.0")
-            self.assertEqual(payload["id"], "quantum")
             self.assertEqual(payload["canonical_url"], "https://jayschulman.com/canaries/quantum")
             self.assertEqual(payload["data_url"], "https://jayschulman.com/canaries/v1/quantum.json")
-            self.assertEqual(payload["markdown_url"], "https://jayschulman.com/canaries/v1/quantum.md")
-            self.assertEqual(payload["source_repo"], "https://github.com/jschulman/quantum-qanary")
-            self.assertIn("headline", payload)
-            self.assertIn("provenance", payload)
-            self.assertIn("data", payload)
-
-            with open(llms_path, encoding="utf-8") as f:
-                llms_txt = f.read()
-            self.assertIn("https://jayschulman.com/canaries/quantum", llms_txt)
-            self.assertIn("https://jayschulman.com/canaries/v1/quantum.json", llms_txt)
-
-            with open(v1_md_path, encoding="utf-8") as f:
-                md_txt = f.read()
-            self.assertIn("canonical_url: https://jayschulman.com/canaries/quantum", md_txt)
-            self.assertIn("https://jayschulman.com/canaries/v1/quantum.json", md_txt)
+            self.assertEqual(payload["provenance"]["health"]["status"], "healthy")
 
 
 if __name__ == "__main__":

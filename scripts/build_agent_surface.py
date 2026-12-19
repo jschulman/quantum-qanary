@@ -27,13 +27,18 @@ METHODOLOGY_URL = "https://github.com/jschulman/quantum-qanary/blob/main/METHODO
 LEVEL_STAGE = {"GREEN": 1, "YELLOW": 2, "ORANGE": 3, "RED": 4}
 
 
-def _load(root, rel_path):
+def _load(root, rel_path, required=False):
     p = os.path.join(root, rel_path)
     try:
         with open(p, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, json.JSONDecodeError):
-        return {}
+            data = json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError(f"Expected JSON object in {rel_path}")
+        return data
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        if required:
+            raise ValueError(f"Required input missing or invalid ({rel_path}): {exc}") from exc
+        return None
 
 
 def _git_sha(root):
@@ -55,16 +60,20 @@ def build(base_dir=None, as_of=None):
         now = now.replace(tzinfo=timezone.utc)
     now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    qday = _load(root, "data/composite/qday_distance.json")
-    alerts = _load(root, "data/alerts/status.json")
-    ft = _load(root, "data/hardware/fault_tolerance.json")
+    qday = _load(root, "data/composite/qday_distance.json", required=True)
+    alerts = _load(root, "data/alerts/status.json", required=True)
+    ft = _load(root, "data/hardware/fault_tolerance.json") or {}
     health = _load(root, "data/composite/signal_health.json")
-    arxiv = _load(root, "data/arxiv/processed/paper_counts.json")
-    gh = _load(root, "data/github_pqc/processed/activity.json")
+    arxiv = _load(root, "data/arxiv/processed/paper_counts.json") or {}
+    gh = _load(root, "data/github_pqc/processed/activity.json") or {}
 
     est = qday.get("estimate") or {}
+    if not est:
+        raise ValueError("data/composite/qday_distance.json is missing 'estimate'")
     post_ai = qday.get("post_ai_horizon") or {}
-    level = alerts.get("current_level", "UNKNOWN")
+    level = alerts.get("current_level")
+    if not level:
+        raise ValueError("data/alerts/status.json is missing 'current_level'")
     tracks = alerts.get("tracks") or {}
 
     low_y = est.get("low_years")
@@ -72,24 +81,32 @@ def build(base_dir=None, as_of=None):
     mid_y = est.get("midpoint_years")
     value_str = f"{low_y}-{high_y}" if (low_y is not None and high_y is not None) else str(mid_y or "unknown")
 
+    health_dict = health if isinstance(health, dict) else {}
     last_observed = (
-        health.get("last_observed")
-        or qday.get("metadata", {}).get("last_updated")
-        or alerts.get("metadata", {}).get("last_updated")
-        or now.strftime("%Y-%m-%d")
+        health_dict.get("last_observed")
+        or (qday.get("metadata") or {}).get("last_updated")
+        or (alerts.get("metadata") or {}).get("last_updated")
+        or "unknown"
     )
-    last_checked = health.get("last_checked") or alerts.get("metadata", {}).get("last_checked") or now_iso
+    last_checked = health_dict.get("last_checked") or (alerts.get("metadata") or {}).get("last_checked") or now_iso
 
     source_dates = {
-        "qday_distance": qday.get("metadata", {}).get("last_updated"),
-        "alerts_transition": alerts.get("metadata", {}).get("last_updated"),
-        "alerts_checked": alerts.get("metadata", {}).get("last_checked"),
-        "arxiv": arxiv.get("metadata", {}).get("last_updated"),
-        "github_pqc": gh.get("metadata", {}).get("last_updated"),
+        "qday_distance": (qday.get("metadata") or {}).get("last_updated"),
+        "alerts_transition": (alerts.get("metadata") or {}).get("last_updated"),
+        "alerts_checked": (alerts.get("metadata") or {}).get("last_checked"),
+        "arxiv": (arxiv.get("metadata") or {}).get("last_updated"),
+        "github_pqc": (gh.get("metadata") or {}).get("last_updated"),
     }
 
-    failing_signals = health.get("scored_failures") or []
-    health_status = "healthy" if health.get("ok", True) else ("degraded" if failing_signals else "partial")
+    failing_signals = health_dict.get("scored_failures") if isinstance(health_dict.get("scored_failures"), list) else []
+    if not isinstance(health_dict.get("ok"), bool):
+        health_status = "unknown"
+    elif health_dict["ok"]:
+        health_status = "healthy"
+    elif failing_signals:
+        health_status = "degraded"
+    else:
+        health_status = "partial"
 
     citation = (
         f"Schulman, Jay. 'The Quantum Qanary (The Canaries).' Plan for Thursday, "
