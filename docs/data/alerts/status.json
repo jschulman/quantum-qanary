@@ -1,9 +1,9 @@
 {
   "metadata": {
-    "last_updated": "2026-12-18",
+    "last_updated": "2026-12-19",
     "source": "computed from structured signal files + baseline historical events",
     "note": "Do not hand-edit computed_triggers or current_level; edit the underlying signal JSON files and run collectors/alert_checker.py + scripts/sync_docs_data.py.",
-    "last_checked": "2026-12-18T19:25:48Z",
+    "last_checked": "2026-12-19T11:30:07Z",
     "computed_level": "ORANGE"
   },
   "current_level": "ORANGE",
