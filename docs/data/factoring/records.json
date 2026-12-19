@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "last_updated": "2026-12-03",
+    "last_updated": "2026-12-05",
     "source": "Academic papers, IACR ePrint, CIRG statements, federal advisories, vendor publications",
     "note": "Edit this file to add new factoring or AI/classical cryptanalysis records, then run collectors/alert_checker.py, normalizers/qday_distance.py, and scripts/sync_docs_data.py."
   },
@@ -231,6 +231,34 @@
       "method": "Joint industry statement (Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, Oracle; SpaceX later added) backs government PQC guidance; Cloudflare moves full post-quantum target from 2029 to end of 2027 (Q2 2027 TLS/SSH/JWT)",
       "source": "https://blog.cloudflare.com/project-quantum-leap",
       "note": "Cloudflare CEO confirmed receiving a non-public briefing calling the findings a 'big deal.' No public technical disclosure yet."
+    },
+    {
+      "id": "chrome-p256-distrust-2026-12",
+      "date": "2026-12-03",
+      "label": "Google Chrome sets March 15, 2027 deadline to distrust ECDSA P-256 (secp256r1) CA keys",
+      "status": "verified",
+      "evidence_tier": "industry_action",
+      "impact_scope": "deployed_advisory",
+      "deployed_target": true,
+      "practical_break": false,
+      "primitives": ["ECDSA P-256 (secp256r1)", "WebPKI CA Chains"],
+      "method": "Chrome Security Team & CCADB notice (Chrome 164+): starting 00:00 UTC March 15, 2027, Chrome blocks TLS certificate chains containing any root or subordinate CA using ECDSA P-256 (~330 sub-CAs, 3 roots, ~25% of unexpired Chrome-trusted certs). Recommends CNSA 1.0 CAs (P-384 or RSA >= 3072) ahead of early-2027 Merkle Tree Certificates.",
+      "source": "https://blog.google/security/keeping-https-connections-safe-in-chrome/",
+      "note": "Tier 2 industry action (~102-day WebPKI cutover). Leaf server P-256 keys remain trusted for now, though Google strongly encourages migrating them off P-256 and adopting X25519MLKEM768; Google Trust Services switched its default to GTS R1 RSA on Dec 3."
+    },
+    {
+      "id": "anthropic-openai-joint-crypto-2026-12",
+      "date": "2026-12-05",
+      "label": "Anthropic & OpenAI jointly confirm separate unreleased-model crypto weaknesses behind Dec 2 US warning; pull migration to 1H 2027",
+      "status": "verified",
+      "evidence_tier": "industry_action",
+      "impact_scope": "deployed_advisory",
+      "deployed_target": true,
+      "practical_break": false,
+      "primitives": ["Legacy Internet Cryptography", "NIST PQC Unaffected"],
+      "method": "Joint statement confirms researchers at Anthropic and OpenAI separately found pre-existing mathematical weaknesses in some internet cryptography while testing unreleased models and promptly reported them to the US government (triggering the Dec 2 NSA/CISA/ONCD announcement). Confirms NIST PQC standards are unaffected and unrelated to Anthropic's Nov 30 lattice papers.",
+      "source": "https://www.anthropic.com/news/joint-statement-cryptography",
+      "note": "No immediate threat to the public; methods and discovery timelines remain unpublished while both labs bring internal migrations forward from several years out to 1H 2027 (critical systems earlier) and increase model safeguards."
     },
     {
       "id": "drake-war-mode-2026-12",

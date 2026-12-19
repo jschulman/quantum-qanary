@@ -39,8 +39,12 @@ MAX_ATTEMPTS = 6
 MAX_BACKOFF_SECONDS = 120
 # arXiv 429s often carry no Retry-After. The old 3/6/12s ladder gave up
 # while the block was still in place (run 38263106111, 2026-10-12).
+# Transient WAF/rate-limit 403s (run 46818121069, 2026-12-02) need a longer floor.
 RETRY_429_FLOOR_SECONDS = 30
-RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+RETRY_403_FLOOR_SECONDS = 45
+RETRY_JITTER_SECONDS = 5.0
+RETRYABLE_STATUS = {403, 429, 500, 502, 503, 504}
+USER_AGENT = "QuantumQanary/1.0 (research dashboard; https://github.com/jschulman/quantum-qanary)"
 
 
 class FetchError(Exception):
@@ -109,23 +113,28 @@ def build_arxiv_query(category_key, year, month):
     return f"{ARXIV_API_URL}?{params}"
 
 
-def retry_delay(attempt, retry_after, status=None):
+def retry_delay(attempt, retry_after, status=None, jitter=0.0):
     """Exponential backoff from the 3s politeness delay, raised to honor Retry-After.
 
-    A 429 with no Retry-After still waits at least RETRY_429_FLOOR_SECONDS.
+    A 429 with no Retry-After waits at least RETRY_429_FLOOR_SECONDS.
+    A 403 WAF/rate-limit block waits at least RETRY_403_FLOOR_SECONDS with optional jitter.
     """
     delay = RATE_LIMIT_SECONDS * 2 ** attempt
     if status == 429:
         delay = max(delay, RETRY_429_FLOOR_SECONDS * 2 ** attempt)
+    elif status == 403:
+        delay = max(delay, RETRY_403_FLOOR_SECONDS * 2 ** attempt)
     if retry_after and str(retry_after).strip().isdigit():
         delay = max(delay, int(str(retry_after).strip()))
+    if jitter > 0:
+        delay = delay + jitter
     return min(delay, MAX_BACKOFF_SECONDS)
 
 
 def fetch_paper_count(url):
     """Fetch paper count from arXiv API for a given query URL. Raises FetchError on failure."""
     req = urllib.request.Request(url, headers={
-        "User-Agent": "QuantumQanary/1.0 (research dashboard; https://github.com/quantum-qanary)"
+        "User-Agent": USER_AGENT
     })
     for attempt in range(MAX_ATTEMPTS):
         try:
@@ -135,7 +144,8 @@ def fetch_paper_count(url):
         except urllib.error.HTTPError as e:
             if e.code not in RETRYABLE_STATUS or attempt == MAX_ATTEMPTS - 1:
                 raise FetchError(f"HTTP {e.code} after {attempt + 1} attempt(s)") from e
-            delay = retry_delay(attempt, e.headers.get("Retry-After"), e.code)
+            jitter = random.uniform(0.0, RETRY_JITTER_SECONDS) if e.code == 403 else 0.0
+            delay = retry_delay(attempt, e.headers.get("Retry-After"), e.code, jitter=jitter)
             reason = f"HTTP {e.code}"
         except OSError as e:  # URLError, timeouts, connection resets
             if attempt == MAX_ATTEMPTS - 1:

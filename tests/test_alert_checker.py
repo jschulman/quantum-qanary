@@ -114,15 +114,20 @@ class AlertCheckerTest(unittest.TestCase):
             clock.now.return_value = datetime(2026, 12, 4, 7, tzinfo=timezone.utc)
             ac.main()
             before = json.loads(status.read_text(encoding="utf-8"))
+            self.assertEqual(before["metadata"]["last_updated"], "2026-12-04")
+            self.assertEqual(before["metadata"]["last_checked"], "2026-12-04T07:00:00Z")
 
+            # On a later UTC day with no trigger/level change, last_checked advances
+            # while last_updated preserves the actual transition date.
             clock.now.return_value = datetime(2026, 12, 18, 7, tzinfo=timezone.utc)
             ac.main()
             after = json.loads(status.read_text(encoding="utf-8"))
-            self.assertEqual(after["metadata"]["last_updated"], "2026-12-18")
+            self.assertEqual(after["metadata"]["last_updated"], "2026-12-04")
             self.assertEqual(after["metadata"]["last_checked"], "2026-12-18T07:00:00Z")
-            before["metadata"].update(last_updated="2026-12-18", last_checked="2026-12-18T07:00:00Z")
+            before["metadata"].update(last_checked="2026-12-18T07:00:00Z")
             self.assertEqual(after, before)
 
+            # Same UTC day re-check is a no-op.
             clock.now.return_value = datetime(2026, 12, 18, 8, tzinfo=timezone.utc)
             ac.main()
             self.assertEqual(json.loads(status.read_text(encoding="utf-8")), after)

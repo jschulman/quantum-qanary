@@ -1,0 +1,20 @@
+# The Quantum Qanary
+
+> Open-source cryptographic threat & Q-Day distance tracker by Jay Schulman (Plan for Thursday).
+
+## Canonical Primary Source
+- Canonical page: https://jayschulman.com/canaries/quantum
+- Canonical JSON (schema v1.0): https://jayschulman.com/canaries/v1/quantum.json
+- Canonical Markdown brief: https://jayschulman.com/canaries/v1/quantum.md
+- GitHub Pages mirror: https://jschulman.github.io/quantum-qanary/
+- Source repository: https://github.com/jschulman/quantum-qanary
+- Methodology: https://github.com/jschulman/quantum-qanary/blob/main/METHODOLOGY.md
+
+## Live Snapshot
+- Overall alert level: ORANGE
+- Hardware Q-Day window: 4-8 years (midpoint 6.3y)
+- QEC fault-tolerance ladder: Tier 2/6
+- Last observed: 2026-12-19 | Last checked: 2026-12-19T15:28:14Z
+
+## Preferred Citation
+Schulman, Jay. 'The Quantum Qanary (The Canaries).' Plan for Thursday, observed 2026-12-19, https://jayschulman.com/canaries/quantum.

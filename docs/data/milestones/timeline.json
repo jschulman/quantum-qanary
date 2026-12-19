@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "last_updated": "2026-12-03",
+    "last_updated": "2026-12-05",
     "note": "Master timeline of quantum computing and AI-cryptanalysis milestones relevant to cryptographic security."
   },
   "milestones": [
@@ -42,6 +42,8 @@
     { "date": "2026-11", "category": "cryptanalysis", "event": "CIRG Statement 1: Anthropic discloses quantum quasi-polynomial attack on module lattices (ML-KEM / ML-DSA family)", "significance": "'Galactic' cost today (>2^1000 ops), but CIRG expects improvements and recommends hybrids plus non-lattice backup schemes — AI/Classical ORANGE trigger" },
     { "date": "2026-12", "category": "standards", "event": "NSA / CISA / ONCD advise immediate PQC acceleration citing private frontier AI disclosures", "significance": "Confirms frontier AI labs disclosed discoveries affecting deployed cryptography; no immediate widespread threat, but urgent migration required — AI/Classical ORANGE trigger" },
     { "date": "2026-12", "category": "adoption", "event": "9 tech & AI giants back immediate PQC migration; Cloudflare pulls full-PQ deadline from 2029 to 2027", "significance": "Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, Oracle, SpaceX align; Cloudflare targets Q2 2027 PQ TLS/SSH/JWT and Q1 2027 Merkle Tree Certs" },
-    { "date": "2026-12", "category": "blockchain", "event": "Solana targets March 31, 2027 mainnet PQ asset security & end-2027 hash-based consensus (Quantumglow)", "significance": "First top-5 L1 with a sub-year mainnet PQ migration target; PQ signatures live on test cluster since Oct 2026" }
+    { "date": "2026-12", "category": "blockchain", "event": "Solana targets March 31, 2027 mainnet PQ asset security & end-2027 hash-based consensus (Quantumglow)", "significance": "First top-5 L1 with a sub-year mainnet PQ migration target; PQ signatures live on test cluster since Oct 2026" },
+    { "date": "2026-12", "category": "adoption", "event": "Google Chrome sets March 15, 2027 deadline to distrust ECDSA P-256 CA keys (Chrome 164+)", "significance": "~102-day WebPKI cutover affecting ~25% of Chrome-trusted TLS certs; directs CAs to CNSA 1.0 (P-384 / RSA-3072) ahead of early-2027 Merkle Tree Certificates" },
+    { "date": "2026-12", "category": "cryptanalysis", "event": "Anthropic & OpenAI jointly confirm separate unreleased-model crypto findings behind Dec 2 NSA warning", "significance": "Confirms pre-existing math weaknesses (unrelated to Nov 30 lattice papers; NIST PQC unaffected; no immediate public threat) and pulls both labs' internal migrations to 1H 2027" }
   ]
 }

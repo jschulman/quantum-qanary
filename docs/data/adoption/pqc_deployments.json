@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "last_updated": "2026-12-03",
+    "last_updated": "2026-12-05",
     "source": "Vendor technical documentation, release notes, security advisories",
     "note": "Tracks both PQC deployment AND crypto-agility/hybrid defense (CIRG Statement 1 warns against relying solely on unhybridized structured lattices). Run scripts/sync_docs_data.py after edits."
   },
@@ -9,12 +9,12 @@
       "entity": "Chrome",
       "category": "browser",
       "status": "deployed",
-      "deployment_mode": "Hybrid PQ (Default)",
-      "crypto_agility": "Hybrid ECC+Lattice (X25519MLKEM768)",
-      "standard": "X25519MLKEM768 (FIPS 203)",
-      "date": "2024-08",
-      "note": "Hybrid PQ TLS 1.3 enabled by default; migrated from draft Kyber to NIST ML-KEM-768.",
-      "source": "https://chromestatus.com/feature/5257822742249472"
+      "deployment_mode": "Hybrid PQ + Mar 2027 P-256 CA Distrust",
+      "crypto_agility": "Hybrid ECC+Lattice (X25519MLKEM768); P-256 CA distrust Mar 15, 2027; early-2027 MTCs",
+      "standard": "X25519MLKEM768 (FIPS 203) + MTCs (2027)",
+      "date": "2026-12",
+      "note": "Hybrid PQ TLS 1.3 enabled by default since Aug 2024. Dec 3, 2026: Chrome 164+ will stop trusting ECDSA P-256 (secp256r1) CA keys on March 15, 2027 (CNSA 1.0 P-384/RSA-3072 stopgap; early-2027 Merkle Tree Certs).",
+      "source": "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
     },
     {
       "entity": "Firefox",

@@ -475,7 +475,14 @@ def evaluate_alerts(base_dir=None, as_of=None):
 
     out = dict(status_data)
     meta = dict(out.get("metadata", {}))
-    meta["last_updated"] = now.strftime("%Y-%m-%d")
+    changed = (
+        status_data.get("current_level") != effective_level
+        or status_data.get("tracks") != tracks_out
+        or status_data.get("computed_triggers") != computed
+        or status_data.get("triggered") != ordered_triggered
+    )
+    if changed or not meta.get("last_updated"):
+        meta["last_updated"] = now.strftime("%Y-%m-%d")
     meta["last_checked"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     meta["computed_level"] = computed_level
     meta["source"] = "computed from structured signal files + baseline historical events"
@@ -517,8 +524,10 @@ def main():
                 and prior.get("triggered") == out.get("triggered")
                 and prior.get("watch_items") == out.get("watch_items")
             )
-            # Freshness probes read the UTC evaluation date even when levels hold.
-            if same and prior.get("metadata", {}).get("last_updated") == out["metadata"]["last_updated"]:
+            prior_checked_day = str(prior.get("metadata", {}).get("last_checked", ""))[:10]
+            new_checked_day = str(out["metadata"].get("last_checked", ""))[:10]
+            # Freshness probes read last_checked once per UTC day without churning last_updated.
+            if same and prior_checked_day == new_checked_day:
                 print("\nAlert state unchanged since today's check; leaving status.json untouched.")
                 return
         except (OSError, json.JSONDecodeError):

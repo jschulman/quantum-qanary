@@ -23,6 +23,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SYNC_MAP = [
     ("alerts/status.json", "alerts/status.json"),
     ("composite/qday_distance.json", "composite/qday_distance.json"),
+    ("composite/signal_health.json", "composite/signal_health.json"),
     ("factoring/records.json", "factoring/records.json"),
     ("hardware/qubit_records.json", "hardware/qubit_records.json"),
     ("hardware/divincenzo.json", "hardware/divincenzo.json"),

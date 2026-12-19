@@ -1,0 +1,394 @@
+{
+  "schema_version": "1.0",
+  "id": "quantum",
+  "name": "The Quantum Qanary",
+  "question": "How close are quantum computers and AI-assisted cryptanalysis to breaking deployed encryption?",
+  "canonical_url": "https://jayschulman.com/canaries/quantum",
+  "data_url": "https://jayschulman.com/canaries/v1/quantum.json",
+  "markdown_url": "https://jayschulman.com/canaries/v1/quantum.md",
+  "dashboard_url": "https://jschulman.github.io/quantum-qanary/",
+  "methodology_url": "https://github.com/jschulman/quantum-qanary/blob/main/METHODOLOGY.md",
+  "source_repo": "https://github.com/jschulman/quantum-qanary",
+  "license": "MIT",
+  "author": {
+    "name": "Jay Schulman",
+    "url": "https://jayschulman.com/proof",
+    "affiliation": "Principal & National Leader of Blockchain and Digital Assets, RSM US LLP"
+  },
+  "citation": "Schulman, Jay. 'The Quantum Qanary (The Canaries).' Plan for Thursday, observed 2026-12-19, https://jayschulman.com/canaries/quantum.",
+  "provenance": {
+    "source_commit": "2d04007",
+    "last_checked": "2026-12-19T15:28:14Z",
+    "last_observed": "2026-12-19",
+    "source_dates": {
+      "qday_distance": "2026-12-19",
+      "alerts_transition": "2026-12-19",
+      "alerts_checked": "2026-12-19T11:30:07Z",
+      "arxiv": "2026-12-18",
+      "github_pqc": "2026-12-18"
+    },
+    "health": {
+      "status": "healthy",
+      "failing_signals": [],
+      "curated_overdue": []
+    }
+  },
+  "headline": {
+    "stage": 3,
+    "value": "4-8",
+    "unit": "years to Q-Day",
+    "phase": "ORANGE",
+    "read": "Overall alert level is ORANGE (Quantum: YELLOW, AI/Classical: ORANGE, Policy: ORANGE); hardware Q-Day distance is 4-8 years (midpoint 6.3y) at QEC Tier 2/6.",
+    "caveats": [
+      "Hardware Q-Day reflects demonstrated quantum capability gaps with a physical fault-tolerance floor. AI-assisted classical cryptanalysis is tracked separately \u2014 breakthroughs can compress cryptographic timelines without waiting for quantum hardware."
+    ]
+  },
+  "data": {
+    "qday_distance": {
+      "low_years": 4,
+      "high_years": 8,
+      "midpoint_years": 6.3,
+      "capability_index_pct": 50.2,
+      "raw_hardware_years": 6.3,
+      "fault_tolerance_floor_years": 4.0,
+      "floor_binding": false,
+      "sensitivity": {
+        "optimistic_roadmap_mid": 6.3,
+        "neutral_roadmap_mid": 7.5,
+        "conservative_roadmap_mid": 8.6
+      },
+      "assumptions": [
+        "15-year physics-to-CRQC baseline span scaled by remaining hardware capability gap (49.8% remaining).",
+        "Physical fault-tolerance floor of 4 yr at Tier 2/6 prevents calendar collapse without QEC breakthroughs.",
+        "Vendor roadmaps (avg 2029) are bounded to +/-15% adjustment (0.85x), never a countdown.",
+        "Classical/AI cryptanalysis threats are tracked separately and do not move the quantum hardware clock."
+      ]
+    },
+    "post_ai_horizon": {
+      "label": "Months to Quarters (Non-Quantum Path)",
+      "target_year": 2030,
+      "target_date": "2030-12-31",
+      "target_decimal_year": 2031.0,
+      "benchmark": "EO 14412 federal key-establishment mandate (2030-12-31) + Cloudflare 2027 full-PQ target + Dec 2026 NSA immediate-transition advisory",
+      "note": "Classical AI-assisted cryptanalysis does not wait for fault-tolerant quantum hardware. Measured separately from the hardware Q-Day window."
+    },
+    "components": {
+      "factoring": {
+        "weight": 0.25,
+        "current_bits": 5,
+        "current_value": 21,
+        "target_bits": 2048,
+        "rsa_progress_pct": 21.1,
+        "ecdlp_current_bits": 6,
+        "ecdlp_target_bits": 256,
+        "ecdlp_progress_pct": 32.3,
+        "leading_ladder": "ECDLP",
+        "progress_pct": 32.3
+      },
+      "logical_qubits": {
+        "weight": 0.25,
+        "current": 96,
+        "target": 4000,
+        "ecdlp_target": 1500,
+        "progress_pct": 55.2,
+        "ecdlp_progress_pct": 62.5
+      },
+      "error_correction": {
+        "weight": 0.25,
+        "below_threshold_demonstrated": true,
+        "tier": 2,
+        "max_tier": 6,
+        "tier_label": "Fault-tolerant logical magic states",
+        "score": 41.7,
+        "floor_years": 4.0,
+        "rungs": [
+          {
+            "id": "below_threshold",
+            "label": "Below-threshold error correction",
+            "criterion": "Logical error rate falls as code distance grows (quantum memory)",
+            "status": "achieved",
+            "date": "2024-12",
+            "evidence": "Google Willow: distance-3 to 5 to 7 surface codes, logical error roughly halved at each step (Nature)",
+            "source": "https://blog.google/technology/research/google-willow-quantum-chip/"
+          },
+          {
+            "id": "logical_magic_states",
+            "label": "Fault-tolerant logical magic states",
+            "criterion": "Magic (T) states prepared inside an error-correcting code with error below the physical gate error",
+            "status": "achieved",
+            "date": "2025-06",
+            "evidence": "Quantinuum: logical magic state infidelity 7e-5 (June 2025). QuEra/Harvard/MIT: logical-level magic state distillation (Nature, July 2025). Google: magic state cultivation on Willow, 99.99% fidelity, 8% of attempts kept, color-to-surface code grafting (Science, Oct 2026)",
+            "source": "https://arxiv.org/abs/2506.14688",
+            "sources": [
+              "https://arxiv.org/abs/2506.14688",
+              "https://arxiv.org/abs/2412.15165",
+              "https://www.science.org/doi/10.1126/science.aee7961"
+            ]
+          },
+          {
+            "id": "breakeven_non_clifford",
+            "label": "Break-even logical non-Clifford gate in a circuit",
+            "criterion": "A logical non-Clifford gate, fed by magic states, beats the physical gate's error rate inside a fault-tolerant circuit",
+            "status": "partial",
+            "date": "2025-06",
+            "evidence": "Quantinuum H1-1: break-even two-qubit logical non-Clifford gate (infidelity 2e-4) and the first circuit using a fully fault-tolerant universal gate set. Partial: shown in a small error-detecting code with post-selection, not a scalable error-correcting code",
+            "source": "https://arxiv.org/abs/2506.14688"
+          },
+          {
+            "id": "algorithm_grade_magic",
+            "label": "Algorithm-grade magic states",
+            "criterion": "T states at or below 1e-6 error from cultivation (distance 5 or higher) or distillation, at a usable acceptance rate",
+            "status": "not_yet",
+            "date": null,
+            "evidence": "Best demonstrated as of Oct 2026: about 7e-5 (Quantinuum, 2025) and 1e-4 (Google cultivation, 2026). Shor-scale circuits need far lower error",
+            "source": null
+          },
+          {
+            "id": "magic_fed_computation",
+            "label": "Magic-state-fed logical computation",
+            "criterion": "At least 100 logical non-Clifford gates executed in one error-corrected circuit with real-time decoding",
+            "status": "not_yet",
+            "date": null,
+            "evidence": "No public demonstration found as of Oct 2026",
+            "source": null
+          },
+          {
+            "id": "crqc_class",
+            "label": "CRQC-class fault tolerance",
+            "criterion": "About 1,000+ logical qubits with T-state throughput sufficient for ECDLP-256 or RSA-2048 (Google's Mar 2026 estimate needs about 0.5M T states per second for a 9-minute ECDLP-256 run)",
+            "status": "not_yet",
+            "date": null,
+            "evidence": "Not demonstrated",
+            "source": "https://arxiv.org/abs/2603.28846"
+          }
+        ]
+      },
+      "divincenzo": {
+        "weight": 0.1,
+        "leading_vendor": "Quantinuum",
+        "core_score": 15,
+        "max_score": 15,
+        "progress_pct": 100.0
+      },
+      "roadmap_consensus": {
+        "weight": 0.1,
+        "avg_target_year": 2029,
+        "years_out": 3,
+        "adjustment": 0.85,
+        "count": 6
+      },
+      "investment": {
+        "weight": 0.05,
+        "yoy_growth_pct": 12.1,
+        "accelerating": false,
+        "progress_pct": 58.1
+      }
+    },
+    "alerts": {
+      "current_level": "ORANGE",
+      "computed_level": "ORANGE",
+      "tracks": {
+        "quantum": {
+          "label": "Quantum Hardware",
+          "level": "YELLOW",
+          "trigger_count": 8,
+          "summary": "US EO 14413 establishes QC-ADDS \u2014 directs DOE to field a large-scale quantum computer; QuEra demonstrates below-threshold error correction (96 logical qubits from 448 physical atoms \u2014 logical-qubit world record)"
+        },
+        "ai_classical": {
+          "label": "AI & Classical Cryptanalysis",
+          "level": "ORANGE",
+          "trigger_count": 3,
+          "summary": "NSA / CISA / ONCD advise immediate PQC acceleration citing frontier AI disclosures; CIRG Statement 1: Quantum quasi-polynomial attack on module lattices (ML-KEM / ML-DSA family)"
+        },
+        "policy": {
+          "label": "Policy & Mandates",
+          "level": "ORANGE",
+          "trigger_count": 3,
+          "summary": "US Federal mandates PQC migration with enforcement deadlines (EO 14412 + OMB M-26-15; earliest 2030-12-31)"
+        }
+      },
+      "triggered_count": 14
+    },
+    "fault_tolerance_ladder": {
+      "achieved_rungs": 2,
+      "total_rungs": 6,
+      "rungs": [
+        {
+          "rung": null,
+          "label": "Below-threshold error correction",
+          "status": "achieved",
+          "date": "2024-12"
+        },
+        {
+          "rung": null,
+          "label": "Fault-tolerant logical magic states",
+          "status": "achieved",
+          "date": "2025-06"
+        },
+        {
+          "rung": null,
+          "label": "Break-even logical non-Clifford gate in a circuit",
+          "status": "partial",
+          "date": "2025-06"
+        },
+        {
+          "rung": null,
+          "label": "Algorithm-grade magic states",
+          "status": "not_yet",
+          "date": null
+        },
+        {
+          "rung": null,
+          "label": "Magic-state-fed logical computation",
+          "status": "not_yet",
+          "date": null
+        },
+        {
+          "rung": null,
+          "label": "CRQC-class fault tolerance",
+          "status": "not_yet",
+          "date": null
+        }
+      ]
+    },
+    "signal_health": {
+      "schema_version": "1.0",
+      "canary": "quantum",
+      "as_of": "2026-12-19",
+      "last_checked": "2026-12-19T15:28:14Z",
+      "last_observed": "2026-12-19",
+      "ok": true,
+      "gate": "pass",
+      "collector_failures": [],
+      "scored_failures": [],
+      "signals": {
+        "arxiv": {
+          "ok": true,
+          "mock": false,
+          "last_checked": "2026-12-19T15:28:14Z",
+          "last_observed": "2026-12-18",
+          "n_records": 36,
+          "n_nonzero": 36,
+          "checks": {
+            "present": true,
+            "min_records": true,
+            "has_nonzero": true,
+            "not_mock": true,
+            "fresh": true,
+            "collector_ok": true
+          },
+          "reason": "healthy",
+          "lag_months": 0
+        },
+        "github_pqc": {
+          "ok": true,
+          "mock": false,
+          "last_checked": "2026-12-19T15:28:14Z",
+          "last_observed": "2026-12-18",
+          "n_records": 3,
+          "n_nonzero": 3,
+          "checks": {
+            "present": true,
+            "min_records": true,
+            "has_nonzero": true,
+            "not_mock": true,
+            "fresh": true,
+            "collector_ok": true
+          },
+          "reason": "healthy",
+          "age_days": 1
+        },
+        "tls_pqc": {
+          "ok": true,
+          "mock": false,
+          "last_checked": "2026-12-19T15:28:14Z",
+          "last_observed": "2026-12-04",
+          "n_records": 2,
+          "n_nonzero": 2,
+          "checks": {
+            "present": true,
+            "min_records": true,
+            "has_nonzero": true,
+            "not_mock": true,
+            "fresh": true,
+            "collector_ok": true
+          },
+          "reason": "healthy",
+          "age_days": 15
+        },
+        "btc_pq_status": {
+          "ok": true,
+          "mock": false,
+          "last_checked": "2026-12-19T15:28:14Z",
+          "last_observed": "2026-12-09",
+          "n_records": 2,
+          "n_nonzero": 2,
+          "checks": {
+            "present": true,
+            "min_records": true,
+            "has_nonzero": true,
+            "not_mock": true,
+            "fresh": true,
+            "collector_ok": true
+          },
+          "reason": "healthy",
+          "age_days": 10
+        },
+        "cirg_watch": {
+          "ok": true,
+          "mock": false,
+          "last_checked": "2026-12-19T15:28:14Z",
+          "last_observed": "2026-12-04",
+          "n_records": 1,
+          "n_nonzero": 1,
+          "checks": {
+            "present": true,
+            "min_records": true,
+            "has_nonzero": true,
+            "not_mock": true,
+            "fresh": true,
+            "collector_ok": true
+          },
+          "reason": "healthy",
+          "age_days": 15
+        },
+        "alerts": {
+          "ok": true,
+          "mock": false,
+          "last_checked": "2026-12-19T11:30:07Z",
+          "last_observed": "2026-12-19",
+          "n_records": 3,
+          "n_nonzero": 1,
+          "checks": {
+            "present": true,
+            "min_records": true,
+            "has_nonzero": true,
+            "not_mock": true,
+            "fresh": true,
+            "collector_ok": true
+          },
+          "reason": "healthy",
+          "age_days": 0
+        },
+        "qday_distance": {
+          "ok": true,
+          "mock": false,
+          "last_checked": "2026-12-19T15:28:14Z",
+          "last_observed": "2026-12-19",
+          "n_records": 1,
+          "n_nonzero": 1,
+          "checks": {
+            "present": true,
+            "min_records": true,
+            "has_nonzero": true,
+            "not_mock": true,
+            "fresh": true,
+            "collector_ok": true
+          },
+          "reason": "healthy",
+          "age_days": 0
+        }
+      }
+    }
+  }
+}

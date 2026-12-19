@@ -45,6 +45,14 @@ class QueryTest(unittest.TestCase):
         self.assertEqual(aq.retry_delay(0, "90", 429), 90)
         self.assertEqual(aq.retry_delay(0, None, 503), aq.RATE_LIMIT_SECONDS)
 
+    def test_403_is_retryable_with_floor_and_valid_user_agent(self):
+        self.assertIn(403, aq.RETRYABLE_STATUS)
+        self.assertGreaterEqual(aq.RETRY_403_FLOOR_SECONDS, 45)
+        self.assertGreaterEqual(aq.retry_delay(0, None, 403), 45)
+        self.assertLessEqual(aq.retry_delay(4, None, 403), aq.MAX_BACKOFF_SECONDS)
+        self.assertIn("https://github.com/jschulman/quantum-qanary", aq.USER_AGENT)
+        self.assertNotIn("https://github.com/quantum-qanary)", aq.USER_AGENT)
+
     def test_query_does_not_use_max_results_zero(self):
         # arXiv's API answers max_results=0 with HTTP 500 (root cause of the all-zero data).
         url = aq.build_arxiv_query("error_correction", 2026, 9)
@@ -54,6 +62,30 @@ class QueryTest(unittest.TestCase):
 
 @mock.patch.object(aq.time, "sleep")
 class FetchPaperCountTest(unittest.TestCase):
+    def test_retries_403_with_jittered_floor_then_succeeds(self, sleep):
+        captured = []
+
+        def fake_urlopen(req, timeout=30):
+            captured.append(req.get_header("User-agent"))
+            if len(captured) == 1:
+                raise http_error(403)
+            return io.BytesIO(FEED)
+
+        with mock.patch.object(aq.urllib.request, "urlopen", side_effect=fake_urlopen):
+            count, _ = aq.fetch_paper_count("http://x")
+        self.assertEqual(count, 17)
+        self.assertEqual(len(captured), 2)
+        self.assertIn("https://github.com/jschulman/quantum-qanary", captured[0])
+        self.assertGreaterEqual(sleep.call_args_list[0].args[0], aq.RETRY_403_FLOOR_SECONDS)
+        self.assertLessEqual(sleep.call_args_list[0].args[0], aq.MAX_BACKOFF_SECONDS)
+
+    def test_persistent_403_raises_after_retries(self, sleep):
+        with mock.patch.object(aq.urllib.request, "urlopen",
+                               side_effect=http_error(403)) as urlopen:
+            with self.assertRaises(aq.FetchError):
+                aq.fetch_paper_count("http://x")
+        self.assertEqual(urlopen.call_count, aq.MAX_ATTEMPTS)
+
     def test_429_without_retry_after_sleeps_at_least_the_floor(self, sleep):
         with mock.patch.object(aq.urllib.request, "urlopen",
                                side_effect=[http_error(429), io.BytesIO(FEED)]):
@@ -151,6 +183,44 @@ class MainTest(unittest.TestCase):
         october = next(m for m in data["categories"]["error_correction"]["monthly"] if m["date"] == "2026-10")
         self.assertEqual(january["count"], 4)
         self.assertEqual(october["count"], 9)
+
+    def test_partial_failure_mid_run_preserves_prior_good_months_and_exits_nonzero(self, months, _sleep):
+        months.return_value = [(2026, 8), (2026, 9), (2026, 10)]
+        prior = {
+            "metadata": {"source": "arxiv API", "last_updated": "2026-10-01", "mock": False},
+            "categories": {
+                cat_key: {
+                    "label": cat_info["label"],
+                    "monthly": [
+                        {"date": "2026-08", "count": 11},
+                        {"date": "2026-09", "count": 12},
+                        {"date": "2026-10", "count": 13},
+                    ],
+                }
+                for cat_key, cat_info in aq.CATEGORIES.items()
+            },
+            "aggregate": [
+                {"date": "2026-08", "total": 33},
+                {"date": "2026-09", "total": 36},
+                {"date": "2026-10", "total": 39},
+            ],
+        }
+        with open(self.output, "w") as f:
+            json.dump(prior, f)
+
+        # First open month succeeds, second fails with 403 -> must preserve prior file and exit 1
+        frozen = aq.datetime(2026, 10, 12)
+        with mock.patch.object(aq, "datetime") as clock:
+            clock.now.return_value = frozen
+            with mock.patch.object(
+                aq, "fetch_paper_count", side_effect=[(14, None), aq.FetchError("HTTP 403 after 6 attempt(s)")]
+            ):
+                with self.assertRaises(SystemExit) as exit_ctx:
+                    aq.main()
+        self.assertNotEqual(exit_ctx.exception.code, 0)
+        with open(self.output) as f:
+            after = json.load(f)
+        self.assertEqual(after, prior)
 
     def test_success_writes_real_counts(self, _months, _sleep):
         with mock.patch.object(aq, "fetch_paper_count", return_value=(7, None)):

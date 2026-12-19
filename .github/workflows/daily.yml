@@ -27,33 +27,47 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run arXiv collector
-        run: |
-          if [ "${{ inputs.mock }}" = "true" ]; then
-            python collectors/arxiv_quantum.py --mock
-          else
-            python collectors/arxiv_quantum.py
-          fi
-
-      - name: Run live public signal collectors (PQ TLS, Bitcoin BIPs, CIRG)
+      - name: Run daily collectors (isolated per collector)
+        id: collectors
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set +e
+          FAILED=()
+          MOCK_FLAG=""
           if [ "${{ inputs.mock }}" = "true" ]; then
-            python collectors/tls_pqc.py --mock
-            python collectors/btc_pq_status.py --mock
-            python collectors/cirg_watch.py --mock
-          else
-            python collectors/tls_pqc.py
-            python collectors/btc_pq_status.py
-            python collectors/cirg_watch.py
+            MOCK_FLAG="--mock"
           fi
+
+          run_collector() {
+            local name="$1"
+            local script="$2"
+            echo "::group::Collector: ${name}"
+            if ! python "$script" $MOCK_FLAG; then
+              echo "::error::Collector ${name} (${script}) failed"
+              FAILED+=("$name")
+            fi
+            echo "::endgroup::"
+          }
+
+          run_collector "arxiv" "collectors/arxiv_quantum.py"
+          run_collector "tls_pqc" "collectors/tls_pqc.py"
+          run_collector "btc_pq_status" "collectors/btc_pq_status.py"
+          run_collector "cirg_watch" "collectors/cirg_watch.py"
+
+          FAILED_CSV=$(IFS=,; echo "${FAILED[*]}")
+          echo "failed=${FAILED_CSV}" >> "$GITHUB_OUTPUT"
 
       - name: Recompute alert levels
         run: python collectors/alert_checker.py
 
-      - name: Sync data/ to docs/data/
-        run: python scripts/sync_docs_data.py
+      - name: Record signal health
+        run: python normalizers/validate.py --report-only --failed "${{ steps.collectors.outputs.failed }}"
+
+      - name: Sync data/ to docs/data/ and build agent surfaces
+        run: |
+          python scripts/sync_docs_data.py
+          python scripts/build_agent_surface.py
 
       - name: Verify unit tests and sync parity
         run: |
@@ -63,15 +77,23 @@ jobs:
       - name: Check for changes
         id: changes
         run: |
-          if [ -n "$(git status --porcelain data/ docs/data/)" ]; then
+          if [ -n "$(git status --porcelain data/ docs/data/ docs/v1/ docs/llms.txt)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Commit and push if changed
+      - name: Commit and push healthy updates and signal_health.json
         if: steps.changes.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/ docs/data/
+          git add data/ docs/data/ docs/v1/ docs/llms.txt
           git commit -m "data: daily arXiv and public signal refresh"
           git push
+
+      - name: Enforce collector and signal health gate
+        run: |
+          if [ -n "${{ steps.collectors.outputs.failed }}" ]; then
+            echo "::error::One or more collectors failed: ${{ steps.collectors.outputs.failed }}"
+            exit 1
+          fi
+          python normalizers/validate.py --failed "${{ steps.collectors.outputs.failed }}"
