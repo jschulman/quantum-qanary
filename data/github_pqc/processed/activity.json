@@ -1,37 +1,37 @@
 {
   "metadata": {
     "source": "GitHub API",
-    "last_updated": "2026-12-19",
+    "last_updated": "2026-12-21",
     "mock": false,
     "cache_schema_version": 2
   },
   "repos": [
     {
       "name": "open-quantum-safe/liboqs",
-      "stars": 3262,
+      "stars": 3265,
       "forks": 848,
-      "open_issues": 155,
-      "last_push": "2026-12-18"
+      "open_issues": 156,
+      "last_push": "2026-12-20"
     },
     {
       "name": "pq-crystals/kyber",
-      "stars": 1277,
+      "stars": 1278,
       "forks": 301,
       "open_issues": 30,
       "last_push": "2026-08-02"
     },
     {
       "name": "pq-crystals/dilithium",
-      "stars": 638,
+      "stars": 639,
       "forks": 234,
       "open_issues": 17,
       "last_push": "2026-06-03"
     }
   ],
   "topic_stats": {
-    "total_repos": 2952,
-    "top_100_stars": 23682,
-    "total_stars": 23682
+    "total_repos": 3016,
+    "top_100_stars": 23901,
+    "total_stars": 23901
   },
   "monthly_activity": [
     {
@@ -172,11 +172,11 @@
     },
     {
       "date": "2026-11",
-      "new_repos": 278
+      "new_repos": 279
     },
     {
       "date": "2026-12",
-      "new_repos": 686
+      "new_repos": 736
     }
   ]
 }

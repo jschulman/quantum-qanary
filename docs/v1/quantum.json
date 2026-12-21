@@ -17,15 +17,15 @@
   },
   "citation": "Schulman, Jay. 'The Quantum Qanary (The Canaries).' Plan for Thursday, observed 2026-12-21, https://jayschulman.com/canaries/quantum.",
   "provenance": {
-    "source_commit": "a709fbb",
-    "last_checked": "2026-12-21T14:21:05Z",
+    "source_commit": "52c0cc3",
+    "last_checked": "2026-12-21T16:44:40Z",
     "last_observed": "2026-12-21",
     "source_dates": {
-      "qday_distance": "2026-12-19",
+      "qday_distance": "2026-12-21",
       "alerts_transition": "2026-12-19",
       "alerts_checked": "2026-12-21T14:21:05Z",
       "arxiv": "2026-12-21",
-      "github_pqc": "2026-12-19"
+      "github_pqc": "2026-12-21"
     },
     "health": {
       "status": "healthy",
@@ -255,7 +255,7 @@
       "schema_version": "1.0",
       "canary": "quantum",
       "as_of": "2026-12-21",
-      "last_checked": "2026-12-21T14:21:05Z",
+      "last_checked": "2026-12-21T16:44:40Z",
       "last_observed": "2026-12-21",
       "ok": true,
       "gate": "pass",
@@ -265,7 +265,7 @@
         "arxiv": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-21T14:21:05Z",
+          "last_checked": "2026-12-21T16:44:40Z",
           "last_observed": "2026-12-21",
           "n_records": 36,
           "n_nonzero": 36,
@@ -283,8 +283,8 @@
         "github_pqc": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-21T14:21:05Z",
-          "last_observed": "2026-12-19",
+          "last_checked": "2026-12-21T16:44:40Z",
+          "last_observed": "2026-12-21",
           "n_records": 3,
           "n_nonzero": 3,
           "checks": {
@@ -296,12 +296,12 @@
             "collector_ok": true
           },
           "reason": "healthy",
-          "age_days": 2
+          "age_days": 0
         },
         "tls_pqc": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-21T14:21:05Z",
+          "last_checked": "2026-12-21T16:44:40Z",
           "last_observed": "2026-12-04",
           "n_records": 2,
           "n_nonzero": 2,
@@ -319,7 +319,7 @@
         "btc_pq_status": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-21T14:21:05Z",
+          "last_checked": "2026-12-21T16:44:40Z",
           "last_observed": "2026-12-09",
           "n_records": 2,
           "n_nonzero": 2,
@@ -337,7 +337,7 @@
         "cirg_watch": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-21T14:21:05Z",
+          "last_checked": "2026-12-21T16:44:40Z",
           "last_observed": "2026-12-04",
           "n_records": 1,
           "n_nonzero": 1,
@@ -373,8 +373,8 @@
         "qday_distance": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-21T14:21:05Z",
-          "last_observed": "2026-12-19",
+          "last_checked": "2026-12-21T16:44:40Z",
+          "last_observed": "2026-12-21",
           "n_records": 1,
           "n_nonzero": 1,
           "checks": {
@@ -386,7 +386,7 @@
             "collector_ok": true
           },
           "reason": "healthy",
-          "age_days": 2
+          "age_days": 0
         }
       }
     }
