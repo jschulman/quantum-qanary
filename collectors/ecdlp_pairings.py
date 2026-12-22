@@ -209,7 +209,7 @@ def parse_feed_events(feed_xml, ladder_by_id):
         raise RuntimeError("ecdlp.live feed.xml contained 0 entries; refusing to assume zero breaks")
 
     events = []
-    for entry in entries:
+    for idx, entry in enumerate(entries, start=1):
         entry_id = (entry.findtext("atom:id", "", ATOM_NS) or entry.findtext("id", "") or "").strip()
         title = (entry.findtext("atom:title", "", ATOM_NS) or entry.findtext("title", "") or "").strip()
         published = (
@@ -235,6 +235,20 @@ def parse_feed_events(feed_xml, ladder_by_id):
         if cat_el is None:
             cat_el = entry.find("category")
         curve_id = cat_el.attrib.get("term", "").strip().lower() if cat_el is not None else ""
+
+        missing = []
+        if not entry_id:
+            missing.append("id")
+        if not title:
+            missing.append("title")
+        if not published:
+            missing.append("published/updated")
+        if not curve_id:
+            missing.append("category[@term]")
+        if missing:
+            raise RuntimeError(
+                f"Malformed ecdlp.live feed.xml entry #{idx}: missing required field(s): {', '.join(missing)}"
+            )
 
         curve = ladder_by_id.get(curve_id)
         if curve is None:
@@ -298,9 +312,12 @@ def merge_events(new_events, prior_events):
         if key:
             by_key[key] = ev
     for ev in new_events or []:
+        if not isinstance(ev, dict):
+            raise RuntimeError("Malformed new ecdlp_pairings event: expected dict")
         key = ev.get("entry_id") or (f"proof-{ev.get('proof_id')}" if ev.get("proof_id") is not None else None)
-        if key:
-            by_key[key] = ev
+        if not key:
+            raise RuntimeError("Malformed new ecdlp_pairings event: missing both entry_id and proof_id")
+        by_key[key] = ev
 
     return sorted(
         by_key.values(),
@@ -486,13 +503,21 @@ def main():
         try:
             with open(OUTPUT_PATH, encoding="utf-8") as f:
                 prior = json.load(f)
-            if (
+            prior_meta = prior.get("metadata", {}) if isinstance(prior.get("metadata"), dict) else {}
+            unchanged = (
                 prior.get("ladder") == data["ladder"]
                 and prior.get("events") == data["events"]
-                and not prior.get("metadata", {}).get("mock")
-            ):
-                print("ecdlp.live pairing ladder and events unchanged; skipping no-op timestamp write.")
-                return
+                and not prior_meta.get("mock")
+            )
+            if unchanged:
+                prior_checked_day = str(prior_meta.get("last_checked") or prior_meta.get("checked_at") or "")[:10]
+                new_checked_day = str(data["metadata"].get("last_checked") or "")[:10]
+                if prior_checked_day == new_checked_day:
+                    print("ecdlp.live pairing ladder and events unchanged since today's check; skipping write.")
+                    return
+                # Refresh last_checked/checked_at once per UTC day while preserving last_updated.
+                if prior_meta.get("last_updated"):
+                    data["metadata"]["last_updated"] = prior_meta["last_updated"]
         except (OSError, json.JSONDecodeError):
             pass
 

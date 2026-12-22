@@ -303,6 +303,19 @@ class PublicCollectorsTest(unittest.TestCase):
             ep.parse_feed_events("<not-xml", {})
         with self.assertRaises(RuntimeError):
             ep.parse_feed_events('<feed xmlns="http://www.w3.org/2005/Atom"></feed>', {})
+        # Malformed entries missing required fields must fail loud instead of silently disappearing
+        with self.assertRaises(RuntimeError):
+            ep.parse_feed_events(
+                '<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>x</id><title>t</title><updated>2026-12-22T00:00:00Z</updated></entry></feed>',
+                {},
+            )
+        with self.assertRaises(RuntimeError):
+            ep.parse_feed_events(
+                '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>t</title><updated>2026-12-22T00:00:00Z</updated><category term="bn-128" /></entry></feed>',
+                {},
+            )
+        with self.assertRaises(RuntimeError):
+            ep.merge_events([{"curve_id": "bn-128"}], [])
 
         # When fetch fails and no prior output exists, main() exits non-zero and writes nothing
         with tempfile.TemporaryDirectory() as tmp:
@@ -316,6 +329,49 @@ class PublicCollectorsTest(unittest.TestCase):
                     ep.main()
             self.assertNotEqual(ctx.exception.code, 0)
             self.assertFalse(os.path.exists(out_file))
+
+        # Unchanged content refreshes last_checked once per UTC day while preserving last_updated
+        with tempfile.TemporaryDirectory() as tmp:
+            out_file = os.path.join(tmp, "ecdlp_pairings.json")
+            sample_feed = """<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>tag:ecdlp.live,2026-12-22:proof-3829</id>
+    <title>[Record] BN-128 broken by hellkama_eu in 10h 44m 02s</title>
+    <link href="https://ecdlp.live/proof/3829" rel="alternate" type="text/html" />
+    <updated>2026-12-22T10:44:02Z</updated>
+    <category term="bn-128" label="BN-128" />
+    <summary type="text">Verified proof #3829 on BN-128.</summary>
+  </entry>
+</feed>"""
+            sample_llms = self._sample_llms_txt()
+            with (
+                mock.patch.object(ep, "OUTPUT_PATH", out_file),
+                mock.patch.object(ep, "fetch_text", side_effect=[sample_llms, sample_feed, sample_llms, sample_feed, sample_llms, sample_feed]),
+                mock.patch.object(ep, "datetime") as clock,
+                mock.patch.object(sys, "argv", ["ecdlp_pairings.py"]),
+            ):
+                clock.now.return_value = datetime(2026, 12, 22, 6, 0, tzinfo=timezone.utc)
+                ep.main()
+                with open(out_file, encoding="utf-8") as f:
+                    first = json.load(f)
+                self.assertEqual(first["metadata"]["last_updated"], "2026-12-22")
+                self.assertEqual(first["metadata"]["last_checked"], "2026-12-22T06:00:00Z")
+
+                # Same UTC day: no-op
+                clock.now.return_value = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+                ep.main()
+                with open(out_file, encoding="utf-8") as f:
+                    same_day = json.load(f)
+                self.assertEqual(same_day["metadata"]["last_checked"], "2026-12-22T06:00:00Z")
+
+                # Later UTC day with unchanged data: last_checked advances, last_updated preserved
+                clock.now.return_value = datetime(2027, 4, 1, 6, 0, tzinfo=timezone.utc)
+                ep.main()
+                with open(out_file, encoding="utf-8") as f:
+                    later_day = json.load(f)
+                self.assertEqual(later_day["metadata"]["last_updated"], "2026-12-22")
+                self.assertEqual(later_day["metadata"]["last_checked"], "2027-04-01T06:00:00Z")
 
         # Generic client name only in User-Agent (no email or contact info)
         self.assertEqual(ep.USER_AGENT, "QuantumQanary/2.0")

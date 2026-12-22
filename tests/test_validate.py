@@ -164,6 +164,23 @@ class ValidateSignalHealthTest(unittest.TestCase):
             self.assertIn("ecdlp_pairings", health["scored_failures"])
             self.assertFalse(health["signals"]["ecdlp_pairings"]["checks"]["has_nonzero"])
 
+    def test_ecdlp_pairings_freshness_uses_last_checked_even_when_content_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_fixed_fixture(tmp)
+            ep_path = os.path.join(tmp, "data", "live_signals", "ecdlp_pairings.json")
+            with open(ep_path, encoding="utf-8") as f:
+                ep_doc = json.load(f)
+            # Content last changed >100 days ago, but collector checked successfully today
+            ep_doc["metadata"]["last_updated"] = "2026-08-01"
+            ep_doc["metadata"]["last_checked"] = "2026-12-19T06:00:00Z"
+            ep_doc["metadata"]["checked_at"] = "2026-12-19T06:00:00Z"
+            with open(ep_path, "w", encoding="utf-8") as f:
+                json.dump(ep_doc, f)
+            health = val.validate(base_dir=tmp, as_of=datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc))
+            self.assertTrue(health["signals"]["ecdlp_pairings"]["ok"])
+            self.assertEqual(health["signals"]["ecdlp_pairings"]["last_observed"], "2026-08-01")
+            self.assertEqual(health["signals"]["ecdlp_pairings"]["last_checked"], "2026-12-19T06:00:00Z")
+
 
 class AgentSurfaceTest(unittest.TestCase):
     def test_build_agent_surface_emits_schema_v1_and_handles_missing_health_honestly(self):

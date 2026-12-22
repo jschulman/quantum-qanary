@@ -217,17 +217,20 @@ def _check_ecdlp_pairings(data, ref_date, now_iso, failed):
     )
     mock_val = meta.get("mock")
     not_mock = mock_val is False
+    checked_at = meta.get("last_checked") if isinstance(meta.get("last_checked"), str) else (
+        meta.get("checked_at") if isinstance(meta.get("checked_at"), str) else None
+    )
     last_observed = meta.get("last_updated") if isinstance(meta.get("last_updated"), str) else None
-    age_days = _days_old(last_observed, ref_date)
+    checked_age = _days_old(checked_at or last_observed, ref_date)
     checks = {
         "present": True,
         "min_records": ladder_count >= 17 and len(ladder) >= 17,
         "has_nonzero": n_valid >= 17,
         "not_mock": not_mock,
-        "fresh": age_days is not None and age_days <= 90,
+        "fresh": checked_age is not None and checked_age <= 90,
         "collector_ok": not failed,
     }
-    return _finalize("ecdlp_pairings", checks, len(ladder), n_valid, mock_val, now_iso, last_observed, age_days=age_days)
+    return _finalize("ecdlp_pairings", checks, len(ladder), n_valid, mock_val, checked_at or now_iso, last_observed, age_days=checked_age)
 
 
 def _check_alerts(data, ref_date, now_iso, failed):
