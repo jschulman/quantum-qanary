@@ -44,6 +44,13 @@ def _write_fixed_fixture(root):
             "metadata": {"last_updated": "2026-12-04", "mock": False},
             "statement_count": 1,
         },
+        "data/live_signals/ecdlp_pairings.json": {
+            "metadata": {"last_updated": "2026-12-18", "checked_at": "2026-12-18T12:00:00Z", "last_checked": "2026-12-18T12:00:00Z", "mock": False},
+            "ladder_count": 17,
+            "ladder": [{"curve_id": f"curve-{i}", "name": f"Curve-{i}"} for i in range(17)],
+            "event_count": 1,
+            "events": [{"proof_id": 3829, "curve_id": "bn-128"}],
+        },
         "data/alerts/status.json": {
             "metadata": {"last_updated": "2026-12-04", "last_checked": "2026-12-19T06:00:00Z", "computed_level": "ORANGE"},
             "current_level": "ORANGE",
@@ -145,6 +152,17 @@ class ValidateSignalHealthTest(unittest.TestCase):
             self.assertIn("arxiv", health["collector_failures"])
             self.assertFalse(health["signals"]["arxiv"]["ok"])
             self.assertTrue(health["signals"]["tls_pqc"]["ok"])
+
+    def test_empty_or_failed_ecdlp_pairings_fails_health_gate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_fixed_fixture(tmp)
+            ep_path = os.path.join(tmp, "data", "live_signals", "ecdlp_pairings.json")
+            with open(ep_path, "w", encoding="utf-8") as f:
+                json.dump({"metadata": {"last_updated": "2026-12-22", "mock": False}, "ladder_count": 0, "ladder": [], "events": []}, f)
+            health = val.validate(base_dir=tmp, as_of=datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc))
+            self.assertFalse(health["ok"])
+            self.assertIn("ecdlp_pairings", health["scored_failures"])
+            self.assertFalse(health["signals"]["ecdlp_pairings"]["checks"]["has_nonzero"])
 
 
 class AgentSurfaceTest(unittest.TestCase):

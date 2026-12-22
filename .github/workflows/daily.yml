@@ -57,6 +57,7 @@ jobs:
           run_collector "tls_pqc" "collectors/tls_pqc.py"
           run_collector "btc_pq_status" "collectors/btc_pq_status.py"
           run_collector "cirg_watch" "collectors/cirg_watch.py"
+          run_collector "ecdlp_pairings" "collectors/ecdlp_pairings.py"
 
           FAILED_CSV=$(IFS=,; echo "${FAILED[*]}")
           echo "failed=${FAILED_CSV}" >> "$GITHUB_OUTPUT"

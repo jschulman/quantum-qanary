@@ -204,6 +204,15 @@ class AlertCheckerTest(unittest.TestCase):
         fact = {"ai_cryptanalysis": [{"evidence_tier": "review_group"}]}
         self.assertEqual(ac.max_alert_level(ac.check_live_signals(cirg_data=cirg_new, factoring_data=fact)), "ORANGE")
 
+    def test_bn128_entry_is_non_triggering_tier3_evidence(self):
+        rec = ac.load_json("data/factoring/records.json", base_dir=ROOT)
+        bn_entries = [e for e in rec.get("ai_cryptanalysis", []) if e.get("id") == "ecdlp-live-bn128-2026-12"]
+        self.assertEqual(len(bn_entries), 1)
+        entry = bn_entries[0]
+        self.assertEqual(entry["evidence_tier"], "preprint")
+        self.assertFalse(entry["deployed_target"])
+        self.assertEqual(ac.check_ai_cryptanalysis_milestones({"ai_cryptanalysis": [entry]}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

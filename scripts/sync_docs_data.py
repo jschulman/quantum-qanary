@@ -40,6 +40,7 @@ SYNC_MAP = [
     ("live_signals/tls_pqc.json", "live_signals/tls_pqc.json"),
     ("live_signals/btc_pq.json", "live_signals/btc_pq.json"),
     ("live_signals/cirg.json", "live_signals/cirg.json"),
+    ("live_signals/ecdlp_pairings.json", "live_signals/ecdlp_pairings.json"),
 ]
 
 # Legacy orphaned paths inside docs/data/ that must not exist

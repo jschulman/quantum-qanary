@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "last_updated": "2026-12-05",
-    "source": "Academic papers, IACR ePrint, CIRG statements, federal advisories, vendor publications",
+    "last_updated": "2026-12-22",
+    "source": "Academic papers, IACR ePrint, CIRG statements, federal advisories, vendor publications, ecdlp.live",
     "note": "Edit this file to add new factoring or AI/classical cryptanalysis records, then run collectors/alert_checker.py, normalizers/qday_distance.py, and scripts/sync_docs_data.py."
   },
   "rsa_ladder": [
@@ -273,6 +273,46 @@
       "method": "Public post urges custodians to rotate exposed cold-storage keys ('bunker mode') within 8-12 weeks and Ethereum devs to enter PQAI war rooms; explicitly labels runtime estimates (~85-bit secp256k1) as 'speculative best guesses'",
       "source": "https://x.com/drakefjustin/status/2128545577956782355",
       "note": "Tier 4 expert commentary — does NOT trigger alert levels. Advises holders under $10M to sit tight and avoid scams."
+    },
+    {
+      "id": "ecdlp-live-bn128-2026-12",
+      "date": "2026-12-22",
+      "label": "ecdlp.live BN-128 pairing-curve challenge solved (proof #3829); claimed novel non-NFS method unverified",
+      "status": "verified",
+      "evidence_tier": "preprint",
+      "impact_scope": "none",
+      "deployed_target": false,
+      "practical_break": false,
+      "primitives": [
+        "BN-128 (scaled-down rung)",
+        "Pairing-Friendly Curves (k=12)",
+        "Not Deployed (BN254 / BLS12-381 unaffected)"
+      ],
+      "method": "Independently verified key recovery on ecdlp.live (proof #3829 against the 2026-12-22 drand round #35031412 key; 10h 44m 02s elapsed since 00:00 UTC drop; self-reported 10h 02m 43s compute on 15 CPU spot VMs for $114.50). Author claims a novel multiplicative-shift cyclic correlation / Gaussian-period discrete-log algorithm ('not Pollard rho, not NFS') in a manuscript stated as submitted to IACR ePrint (not yet posted, accepted, or peer reviewed). Same author previously solved BLS12-184 (124-bit r, 2,208-bit target field) in 6h 27m for $34.63 on one spot VM.",
+      "source": "https://ecdlp.live/curve/bn-128",
+      "evidence_links": [
+        {
+          "label": "Proof #3829 bundle",
+          "url": "https://ecdlp.live/api/proof/3829/bundle"
+        },
+        {
+          "label": "BN-128 curve page",
+          "url": "https://ecdlp.live/curve/bn-128"
+        },
+        {
+          "label": "ecdlp.live Atom feed",
+          "url": "https://ecdlp.live/feed.xml"
+        },
+        {
+          "label": "Claimed paper & scripts (GitHub)",
+          "url": "https://github.com/juho-hanhimaki/cyclic-correlation-gaussian-period-dlp"
+        },
+        {
+          "label": "Prior BLS12-184 writeup",
+          "url": "https://hellkama.eu/bls12-184"
+        }
+      ],
+      "note": "What BN-128 is: a deliberately scaled-down pairing-friendly elliptic curve challenge rung on ecdlp.live (Barreto-Naehrig, embedding degree k=12, 128-bit prime group order r, 1,536-bit GF(p^12) target field, ladder-listed at ~2^64 generic ops) — NOT a deployed primitive. Deployed pairing curves such as BN254 and BLS12-381 (255-bit r, 4,569-bit target field) sit well above ecdlp.live's Production Use Line. Verified vs. unverified: the key recovery itself is independently verified as proof #3829 (drand round #35031412; 10h 44m 02s elapsed since 00:00 UTC; self-reported 10h 02m 43s compute across 15 CPU spot VMs for $114.50; same author previously solved BLS12-184, 124-bit r / 2,208-bit target field, in 6h 27m for $34.63 on one spot VM). The METHOD claim is NOT verified: the author claims a novel multiplicative-shift cyclic correlation / Gaussian-period algorithm ('not Pollard rho, not NFS') in a paper stated as submitted to IACR ePrint — not posted, not accepted, and not peer reviewed. Competing explanation: special tower-NFS attacks already put a 1,536-bit BN target field well below its nominal 128-bit label, so an inexpensive break at this rung is roughly what known methods predict; 'not NFS' is the load-bearing claim and nobody has checked it. Tier 3 unreviewed-preprint evidence — does not trigger an automated alert-level change."
     }
   ]
 }

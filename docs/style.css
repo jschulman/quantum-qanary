@@ -473,6 +473,9 @@ a:hover { text-decoration: underline; }
 .ai-entry-date { font-family: var(--mono); font-size: 0.74rem; color: var(--text-dim); }
 .ai-entry-title { font-size: 0.9rem; font-weight: 650; color: #f8fafc; line-height: 1.35; }
 .ai-entry-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.48; }
+.ai-entry-links { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.74rem; margin-top: 2px; }
+.ai-evidence-link { font-family: var(--mono); color: var(--accent); text-decoration: none; border-bottom: 1px dotted rgba(56, 189, 248, 0.45); }
+.ai-evidence-link:hover { color: #e0f2fe; border-bottom-color: #e0f2fe; }
 .ai-entry-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .prim-tag { font-family: var(--mono); font-size: 0.68rem; padding: 2px 7px; border-radius: 4px; background: var(--bg-elevated); border: 1px solid var(--border); color: #cbd5e1; }
 .ai-entry-card:last-child:nth-child(odd) { grid-column: 1 / -1; }

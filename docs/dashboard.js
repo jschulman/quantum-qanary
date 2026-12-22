@@ -79,6 +79,7 @@
       confirmed_break: { rank: 1, group: "tier1", label: "Tier 1 · Confirmed Result", cls: "YELLOW" },
       industry_action: { rank: 2, group: "tier2", label: "Tier 2 · Industry Mobilization", cls: "CYAN" },
       preprint: { rank: 3, group: "tier3", label: "Tier 3 · Unreviewed Preprint", cls: "NEUTRAL" },
+      ecdlp_feed: { rank: 3, group: "tier3", label: "Tier 3 · ecdlp.live Feed", cls: "NEUTRAL" },
       commentary: { rank: 4, group: "tier4", label: "Tier 4 · Expert Commentary", cls: "NEUTRAL" },
       context: { rank: 5, group: "context", label: "Baseline Context", cls: "NEUTRAL" }
     };
@@ -103,7 +104,8 @@
     githubPqc: safeFetch("github_pqc/activity.json"),
     tlsPqc: safeFetch("live_signals/tls_pqc.json"),
     btcPq: safeFetch("live_signals/btc_pq.json"),
-    cirg: safeFetch("live_signals/cirg.json")
+    cirg: safeFetch("live_signals/cirg.json"),
+    ecdlpPairings: safeFetch("live_signals/ecdlp_pairings.json")
   };
 
   var keys = Object.keys(loads);
@@ -125,7 +127,7 @@
     renderLiveTelemetry(data.cirg, data.tlsPqc, data.btcPq);
     renderThreatHorizon(data.qday);
     renderLadders(data.factoring, data.qday);
-    renderAiRegister(data.factoring);
+    renderAiRegister(data.factoring, data.ecdlpPairings);
     renderMigrationRace(data.blockchain, data.qday);
     renderPqcTable(data.adoption);
     renderBlockchain(data.blockchain);
@@ -436,8 +438,71 @@
   }
 
   // 6. Evidentiary-Tiered AI & Classical Cryptanalysis Register
-  function renderAiRegister(factoring) {
-    var entries = (factoring.ai_cryptanalysis || []).slice().sort(function (a, b) {
+  function _curatedProofIds(curated) {
+    var seen = {};
+    (curated || []).forEach(function (e) {
+      var urls = [e.source || ""];
+      (e.evidence_links || []).forEach(function (l) { if (l && l.url) urls.push(l.url); });
+      urls.forEach(function (u) {
+        var m = String(u).match(/\/(?:api\/)?proof\/(\d+)(?:\/bundle)?\b/i);
+        if (m) seen[m[1]] = true;
+      });
+      var lm = String(e.label || "").match(/proof\s+#(\d+)\b/i);
+      if (lm) seen[lm[1]] = true;
+    });
+    return seen;
+  }
+
+  function _ecdlpEventToEntry(ev) {
+    var scopeNote = ev.production_canary
+      ? "Production pairing canary above ecdlp.live's Production Use Line."
+      : "Scaled-down pairing-friendly ladder rung below ecdlp.live's Production Use Line (not a deployed primitive).";
+    var specs = [];
+    if (ev.embedding_degree) specs.push("k=" + ev.embedding_degree);
+    if (ev.r_bits) specs.push(ev.r_bits + "-bit r");
+    if (ev.target_field_bits && ev.target_field) specs.push(ev.target_field_bits + "-bit " + ev.target_field);
+    if (ev.security_bits) specs.push("~2^" + ev.security_bits + " ladder security");
+    var flags = (ev.event_types || []).join(", ");
+    var timing = [];
+    if (ev.elapsed) timing.push("elapsed " + ev.elapsed);
+    if (ev.self_reported_compute) timing.push("self-reported compute " + ev.self_reported_compute);
+    var desc = scopeNote + " "
+      + ev.curve_name + (specs.length ? " (" + specs.join(", ") + ")" : "")
+      + " verified proof #" + (ev.proof_id || "—")
+      + (ev.handle ? " by " + ev.handle : "")
+      + (timing.length ? " (" + timing.join("; ") + ")" : "")
+      + (ev.drand_round ? " against drand round #" + ev.drand_round : "")
+      + ". Automated ecdlp.live pairing-ladder feed (" + (flags || "record") + "); key recovery is site-verified, any claimed method is unreviewed. Does not trigger an automated alert-level change.";
+    var links = [];
+    if (ev.bundle_url) links.push({ label: "Proof #" + (ev.proof_id || "") + " bundle", url: ev.bundle_url });
+    if (ev.curve_url) links.push({ label: ev.curve_name + " curve page", url: ev.curve_url });
+    if (ev.feed_url) links.push({ label: "ecdlp.live Atom feed", url: ev.feed_url });
+    return {
+      id: "ecdlp-auto-" + (ev.proof_id || ev.entry_id || ev.curve_id),
+      date: ev.date || "",
+      label: "ecdlp.live " + ev.curve_name + " pairing-ladder " + (ev.production_canary ? "production canary" : "record") + " solved (proof #" + (ev.proof_id || "—") + ")",
+      evidence_tier: "ecdlp_feed",
+      source: ev.proof_url || ev.curve_url,
+      evidence_links: links,
+      note: desc,
+      primitives: [
+        ev.curve_name + (ev.production_canary ? " (production canary)" : " (ladder rung)"),
+        "Pairing-Friendly Curves",
+        "Auto-collected"
+      ]
+    };
+  }
+
+  function renderAiRegister(factoring, ecdlpPairings) {
+    var curated = (factoring.ai_cryptanalysis || []).slice();
+    var coveredProofs = _curatedProofIds(curated);
+    var autoEntries = ((ecdlpPairings && ecdlpPairings.events) || [])
+      .filter(function (ev) {
+        return !(ev && ev.proof_id !== null && ev.proof_id !== undefined && coveredProofs[String(ev.proof_id)]);
+      })
+      .map(_ecdlpEventToEntry);
+
+    var entries = curated.concat(autoEntries).sort(function (a, b) {
       return String(b.date || "").localeCompare(String(a.date || ""));
     });
 
@@ -445,7 +510,7 @@
       { id: "all", label: "All (" + entries.length + ")" },
       { id: "tier1", label: "Tier 1 · Official / Confirmed" },
       { id: "tier2", label: "Tier 2 · Industry" },
-      { id: "tier3", label: "Tier 3 · Preprint" },
+      { id: "tier3", label: "Tier 3 · Preprint / Feed" },
       { id: "tier4", label: "Tier 4 · Commentary" }
     ];
 
@@ -472,10 +537,16 @@
         var prims = (e.primitives || []).map(function (p) {
           return '<span class="prim-tag">' + escapeHtml(p) + "</span>";
         }).join("");
+        var evLinks = (e.evidence_links || []).map(function (l) {
+          var safe = l && safeUrl(l.url);
+          if (!safe) return "";
+          return '<a class="ai-evidence-link" href="' + escapeHtml(safe) + '" target="_blank" rel="noopener">' + escapeHtml(l.label || safe) + "</a>";
+        }).filter(Boolean).join("");
         return '<div class="ai-entry-card">'
           + '<div class="ai-entry-top"><span class="tier-badge badge-' + tm.cls + '">' + escapeHtml(tm.label) + '</span><span class="ai-entry-date">' + escapeHtml(e.date || "") + "</span></div>"
           + '<div class="ai-entry-title">' + titleHtml + "</div>"
           + '<div class="ai-entry-desc">' + escapeHtml(e.note || e.method || "") + "</div>"
+          + (evLinks ? '<div class="ai-entry-links">' + evLinks + "</div>" : "")
           + (prims ? '<div class="ai-entry-tags">' + prims + "</div>" : "")
           + "</div>";
       }).join("");

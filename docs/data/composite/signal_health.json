@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "canary": "quantum",
   "as_of": "2026-12-22",
-  "last_checked": "2026-12-22T13:30:32Z",
+  "last_checked": "2026-12-22T15:09:47Z",
   "last_observed": "2026-12-22",
   "ok": true,
   "gate": "pass",
@@ -12,7 +12,7 @@
     "arxiv": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T13:30:32Z",
+      "last_checked": "2026-12-22T15:09:47Z",
       "last_observed": "2026-12-22",
       "n_records": 36,
       "n_nonzero": 36,
@@ -30,7 +30,7 @@
     "github_pqc": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T13:30:32Z",
+      "last_checked": "2026-12-22T15:09:47Z",
       "last_observed": "2026-12-21",
       "n_records": 3,
       "n_nonzero": 3,
@@ -48,7 +48,7 @@
     "tls_pqc": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T13:30:32Z",
+      "last_checked": "2026-12-22T15:09:47Z",
       "last_observed": "2026-12-04",
       "n_records": 2,
       "n_nonzero": 2,
@@ -66,7 +66,7 @@
     "btc_pq_status": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T13:30:32Z",
+      "last_checked": "2026-12-22T15:09:47Z",
       "last_observed": "2026-12-09",
       "n_records": 2,
       "n_nonzero": 2,
@@ -84,7 +84,7 @@
     "cirg_watch": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T13:30:32Z",
+      "last_checked": "2026-12-22T15:09:47Z",
       "last_observed": "2026-12-04",
       "n_records": 1,
       "n_nonzero": 1,
@@ -98,6 +98,24 @@
       },
       "reason": "healthy",
       "age_days": 18
+    },
+    "ecdlp_pairings": {
+      "ok": true,
+      "mock": false,
+      "last_checked": "2026-12-22T15:09:47Z",
+      "last_observed": "2026-12-22",
+      "n_records": 17,
+      "n_nonzero": 17,
+      "checks": {
+        "present": true,
+        "min_records": true,
+        "has_nonzero": true,
+        "not_mock": true,
+        "fresh": true,
+        "collector_ok": true
+      },
+      "reason": "healthy",
+      "age_days": 0
     },
     "alerts": {
       "ok": true,
@@ -120,7 +138,7 @@
     "qday_distance": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T13:30:32Z",
+      "last_checked": "2026-12-22T15:09:47Z",
       "last_observed": "2026-12-21",
       "n_records": 1,
       "n_nonzero": 1,

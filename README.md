@@ -28,6 +28,7 @@ collectors/
   tls_pqc.py            Daily pure-Python TLS 1.3 PQ handshake & X25519 fallback probe
   btc_pq_status.py      Daily Bitcoin BIP-360/361 header & Core PR status
   cirg_watch.py         Daily Cryptography Incident Review Group statement watcher
+  ecdlp_pairings.py     Daily ecdlp.live pairing-friendly curve ladder (records & >=64-bit breaks)
   github_pqc.py         Weekly GitHub PQC repo & topic velocity (closed-month cache)
   alert_checker.py      Multi-track alert engine (Quantum / AI-Classical / Policy)
 normalizers/

@@ -109,6 +109,7 @@ All collectors use Python 3.11+ standard library only and preserve prior verifie
 - `collectors/tls_pqc.py` — Daily pure-Python TLS 1.3 handshake probes (`cloudflare.com`, `www.google.com`) verifying `X25519MLKEM768` and `X25519` fallback.
 - `collectors/btc_pq_status.py` — Daily public check of `bitcoin/bips` (BIP-360, BIP-361 status) and open `bitcoin/bitcoin` P2MR/BIP-360 PRs.
 - `collectors/cirg_watch.py` — Daily check of `https://cirg.org/` published statements.
+- `collectors/ecdlp_pairings.py` — Daily check of the 17-curve pairing-friendly ladder at `https://ecdlp.live/llms.txt` and `https://ecdlp.live/feed.xml` (scoped to records, `>=64-bit` breaks, and canary alerts; surfaces as Tier 3 register context without auto-triggering alert levels).
 - `collectors/github_pqc.py` — Weekly PQC library & topic repo counts (closed-month caching, fail-loud).
 
 All data is public. No proprietary or classified sources are used.

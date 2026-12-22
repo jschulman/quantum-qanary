@@ -204,6 +204,32 @@ def _check_cirg(data, ref_date, now_iso, failed):
     return _finalize("cirg_watch", checks, count, count, mock_val, now_iso, last_observed, age_days=age_days)
 
 
+def _check_ecdlp_pairings(data, ref_date, now_iso, failed):
+    if not isinstance(data, dict):
+        return _missing_record(now_iso, failed, "live_signals/ecdlp_pairings.json missing or unreadable")
+    meta = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
+    ladder = data.get("ladder") if isinstance(data.get("ladder"), list) else []
+    raw_count = _as_number(data.get("ladder_count"))
+    ladder_count = int(raw_count) if raw_count is not None and raw_count >= 0 else len(ladder)
+    n_valid = sum(
+        1 for c in ladder
+        if isinstance(c, dict) and c.get("curve_id") and c.get("name")
+    )
+    mock_val = meta.get("mock")
+    not_mock = mock_val is False
+    last_observed = meta.get("last_updated") if isinstance(meta.get("last_updated"), str) else None
+    age_days = _days_old(last_observed, ref_date)
+    checks = {
+        "present": True,
+        "min_records": ladder_count >= 17 and len(ladder) >= 17,
+        "has_nonzero": n_valid >= 17,
+        "not_mock": not_mock,
+        "fresh": age_days is not None and age_days <= 90,
+        "collector_ok": not failed,
+    }
+    return _finalize("ecdlp_pairings", checks, len(ladder), n_valid, mock_val, now_iso, last_observed, age_days=age_days)
+
+
 def _check_alerts(data, ref_date, now_iso, failed):
     if not isinstance(data, dict):
         return _missing_record(now_iso, failed, "alerts/status.json missing or unreadable")
@@ -310,6 +336,7 @@ SIGNAL_SPECS = [
     ("tls_pqc", "data/live_signals/tls_pqc.json", _check_tls_pqc),
     ("btc_pq_status", "data/live_signals/btc_pq.json", _check_btc_pq),
     ("cirg_watch", "data/live_signals/cirg.json", _check_cirg),
+    ("ecdlp_pairings", "data/live_signals/ecdlp_pairings.json", _check_ecdlp_pairings),
     ("alerts", "data/alerts/status.json", _check_alerts),
     ("qday_distance", "data/composite/qday_distance.json", _check_qday),
 ]
