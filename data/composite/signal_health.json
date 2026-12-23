@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0",
   "canary": "quantum",
-  "as_of": "2026-12-22",
-  "last_checked": "2026-12-22T15:16:55Z",
-  "last_observed": "2026-12-22",
+  "as_of": "2026-12-23",
+  "last_checked": "2026-12-23T13:07:45Z",
+  "last_observed": "2026-12-23",
   "ok": true,
   "gate": "pass",
   "collector_failures": [],
@@ -12,8 +12,8 @@
     "arxiv": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T15:16:55Z",
-      "last_observed": "2026-12-22",
+      "last_checked": "2026-12-23T13:07:45Z",
+      "last_observed": "2026-12-23",
       "n_records": 36,
       "n_nonzero": 36,
       "checks": {
@@ -30,7 +30,7 @@
     "github_pqc": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T15:16:55Z",
+      "last_checked": "2026-12-23T13:07:45Z",
       "last_observed": "2026-12-21",
       "n_records": 3,
       "n_nonzero": 3,
@@ -43,12 +43,12 @@
         "collector_ok": true
       },
       "reason": "healthy",
-      "age_days": 1
+      "age_days": 2
     },
     "tls_pqc": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T15:16:55Z",
+      "last_checked": "2026-12-23T13:07:45Z",
       "last_observed": "2026-12-04",
       "n_records": 2,
       "n_nonzero": 2,
@@ -61,12 +61,12 @@
         "collector_ok": true
       },
       "reason": "healthy",
-      "age_days": 18
+      "age_days": 19
     },
     "btc_pq_status": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T15:16:55Z",
+      "last_checked": "2026-12-23T13:07:45Z",
       "last_observed": "2026-12-09",
       "n_records": 2,
       "n_nonzero": 2,
@@ -79,12 +79,12 @@
         "collector_ok": true
       },
       "reason": "healthy",
-      "age_days": 13
+      "age_days": 14
     },
     "cirg_watch": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T15:16:55Z",
+      "last_checked": "2026-12-23T13:07:45Z",
       "last_observed": "2026-12-04",
       "n_records": 1,
       "n_nonzero": 1,
@@ -97,12 +97,12 @@
         "collector_ok": true
       },
       "reason": "healthy",
-      "age_days": 18
+      "age_days": 19
     },
     "ecdlp_pairings": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T13:54:51Z",
+      "last_checked": "2026-12-23T13:07:45Z",
       "last_observed": "2026-12-22",
       "n_records": 17,
       "n_nonzero": 17,
@@ -120,7 +120,7 @@
     "alerts": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T13:30:32Z",
+      "last_checked": "2026-12-23T13:07:45Z",
       "last_observed": "2026-12-19",
       "n_records": 3,
       "n_nonzero": 1,
@@ -138,7 +138,7 @@
     "qday_distance": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-22T15:16:55Z",
+      "last_checked": "2026-12-23T13:07:45Z",
       "last_observed": "2026-12-21",
       "n_records": 1,
       "n_nonzero": 1,
@@ -151,7 +151,7 @@
         "collector_ok": true
       },
       "reason": "healthy",
-      "age_days": 1
+      "age_days": 2
     }
   }
 }
