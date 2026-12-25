@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "collectors"))
@@ -292,6 +292,95 @@ class CheckVersusChangeTest(unittest.TestCase):
         url = aq.build_arxiv_query("error_correction", 2026, 12)
         self.assertIn("sortBy=submittedDate", url)
         self.assertIn("sortOrder=descending", url)
+
+
+def tz_clock(*utc_instants, local_offset_hours=-6):
+    """A datetime that respects the requested timezone and can tick.
+
+    now(tz) converts the instant to tz; now() gives naive local time. Each read
+    takes the next instant, and the last one repeats.
+    """
+    pending = list(utc_instants)
+    local = timezone(timedelta(hours=local_offset_hours))
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            instant = pending.pop(0) if len(pending) > 1 else pending[0]
+            if tz is None:
+                return instant.astimezone(local).replace(tzinfo=None)
+            return instant.astimezone(tz)
+
+    return Clock
+
+
+@mock.patch.object(aq.time, "sleep")
+class ClockZeroAndMockTest(unittest.TestCase):
+    setUp = MainTest.setUp
+
+    def run_main(self, clock, **fetch):
+        with mock.patch.object(aq, "datetime", clock):
+            with mock.patch.object(aq, "fetch_paper_count", **fetch) as fetched:
+                aq.main()
+        return fetched
+
+    def read(self):
+        with open(self.output) as f:
+            return json.load(f)
+
+    def write_stored(self, counts, **metadata):
+        categories = {
+            key: {"label": info["label"], "monthly": [{"date": d, "count": c} for d, c in counts.items()]}
+            for key, info in aq.CATEGORIES.items()
+        }
+        with open(self.output, "w") as f:
+            json.dump({"metadata": metadata, "categories": categories}, f)
+
+    def test_run_crossing_midnight_utc_on_december_31_uses_one_instant(self, _sleep):
+        clock = tz_clock(
+            datetime(2026, 12, 31, 23, 59, 59, tzinfo=timezone.utc),
+            datetime(2027, 1, 1, 0, 0, 1, tzinfo=timezone.utc),
+        )
+        self.run_main(clock, return_value=(7, None))
+        data = self.read()
+        self.assertEqual(data["aggregate"][-1]["date"], "2026-12")
+        self.assertEqual(data["metadata"]["last_updated"], "2026-12-31")
+        self.assertEqual(data["metadata"]["last_checked"], "2026-12-31T23:59:59Z")
+
+    def test_dates_follow_utc_when_local_time_is_still_last_year(self, _sleep):
+        clock = tz_clock(datetime(2027, 1, 1, 3, 0, tzinfo=timezone.utc))
+        self.run_main(clock, return_value=(7, None))
+        data = self.read()
+        self.assertEqual(data["aggregate"][-1]["date"], "2027-01")
+        self.assertEqual(data["metadata"]["last_updated"], "2027-01-01")
+
+    @mock.patch.object(aq, "generate_month_range", return_value=[(2026, 11), (2026, 12)])
+    def test_single_paper_month_may_drop_to_zero(self, _months, _sleep):
+        self.write_stored({"2026-11": 1, "2026-12": 7}, mock=False)
+        counts = [(0, None), (7, None)] * len(aq.CATEGORIES)
+        self.run_main(tz_clock(datetime(2026, 12, 20, 6, 0, tzinfo=timezone.utc)), side_effect=counts)
+        self.assertEqual(self.read()["aggregate"][0], {"date": "2026-11", "total": 0})
+
+    @mock.patch.object(aq, "generate_month_range", return_value=[(2026, 11), (2026, 12)])
+    def test_two_stored_papers_dropping_to_zero_is_a_bad_reply(self, _months, _sleep):
+        self.write_stored({"2026-11": 2, "2026-12": 7}, mock=False)
+        with open(self.output) as f:
+            before = f.read()
+        with self.assertRaises(SystemExit) as exit_ctx:
+            self.run_main(tz_clock(datetime(2026, 12, 20, 6, 0, tzinfo=timezone.utc)), return_value=(0, None))
+        self.assertNotEqual(exit_ctx.exception.code, 0)
+        with open(self.output) as f:
+            self.assertEqual(f.read(), before)
+
+    @mock.patch.object(aq, "generate_month_range", return_value=[(2025, 1), (2026, 12)])
+    def test_counts_from_a_mock_file_are_not_reused(self, _months, _sleep):
+        self.write_stored({"2025-01": 4, "2026-12": 40}, mock=True)
+        fetched = self.run_main(
+            tz_clock(datetime(2026, 12, 20, 6, 0, tzinfo=timezone.utc)), return_value=(9, None)
+        )
+        # Nothing is reused: the closed month is fetched too.
+        self.assertEqual(fetched.call_count, 2 * len(aq.CATEGORIES))
+        self.assertEqual([row["total"] for row in self.read()["aggregate"]], [27, 27])
 
 
 if __name__ == "__main__":

@@ -41,6 +41,8 @@ RAW_DIR = os.path.join(BASE_DIR, "data", "arxiv", "raw")
 
 ARXIV_API_URL = "https://export.arxiv.org/api/query"
 RATE_LIMIT_SECONDS = 3
+# A zero where at least this many papers were stored is a bad reply, not a withdrawal.
+ZERO_REFUSAL_FLOOR = 2
 MAX_ATTEMPTS = 6
 MAX_BACKOFF_SECONDS = 120
 # arXiv 429s often carry no Retry-After. The old 3/6/12s ladder gave up
@@ -81,7 +83,7 @@ CATEGORIES = {
 
 def generate_month_range(years_back=3, today=None):
     """Generate exactly years_back * 12 ascending (year, month) tuples ending at today's month."""
-    ref = today or datetime.now()
+    ref = today or datetime.now(timezone.utc)
     total_months = years_back * 12
     current_serial = ref.year * 12 + (ref.month - 1)
     months = []
@@ -199,13 +201,15 @@ def month_is_open(year, month, today):
 def load_stored_counts(path):
     """Return {category: {YYYY-MM: count}} from the last good snapshot.
 
-    A missing or unreadable file yields {}. Counts are reused only for
+    A missing, unreadable or mock file yields {}. Counts are reused only for
     closed months; a failed fetch never invents a 0.
     """
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, json.JSONDecodeError):
+        return {}
+    if data.get("metadata", {}).get("mock"):
         return {}
     stored = {}
     for cat_key, cat in data.get("categories", {}).items():
@@ -234,7 +238,7 @@ def count_live_requests(months, stored, today):
     return total
 
 
-def fetch_live_data(months, stored, today, paper_dates):
+def fetch_live_data(months, stored, now, paper_dates):
     """Fetch live data from arXiv. Closed months with a stored count are reused.
 
     Appends the newest submission date of each fetched month to paper_dates.
@@ -247,14 +251,14 @@ def fetch_live_data(months, stored, today, paper_dates):
         for year, month in months:
             month_str = format_month(year, month)
             cached = stored.get(cat_key, {}).get(month_str)
-            if cached is not None and not month_is_open(year, month, today):
+            if cached is not None and not month_is_open(year, month, now):
                 results[cat_key][month_str] = cached
                 reused += 1
                 continue
             url = build_arxiv_query(cat_key, year, month)
             count, raw_xml = fetch_paper_count(url)
-            if count == 0 and cached:
-                # submittedDate counts do not empty out; this is a bad reply.
+            if count == 0 and (cached or 0) >= ZERO_REFUSAL_FLOOR:
+                # One paper can be withdrawn; several do not vanish together.
                 raise FetchError(f"{cat_key} {month_str} returned 0 papers, {cached} stored")
             paper_dates.append(newest_published(raw_xml))
             results[cat_key][month_str] = count
@@ -264,7 +268,7 @@ def fetch_live_data(months, stored, today, paper_dates):
             if raw_xml:
                 raw_path = os.path.join(
                     RAW_DIR,
-                    f"{cat_key}_{month_str}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xml"
+                    f"{cat_key}_{month_str}_{now.strftime('%Y%m%d_%H%M%S')}.xml"
                 )
                 with open(raw_path, "w", encoding="utf-8") as f:
                     f.write(raw_xml)
@@ -331,9 +335,9 @@ def generate_mock_data(months):
     return results
 
 
-def build_output(results, months, is_mock):
+def build_output(results, months, is_mock, now):
     """Build the output JSON structure from collected results."""
-    today = datetime.now().strftime("%Y-%m-%d")
+    today = now.strftime("%Y-%m-%d")
 
     categories = {}
     for cat_key, cat_info in CATEGORIES.items():
@@ -383,7 +387,9 @@ def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     os.makedirs(RAW_DIR, exist_ok=True)
 
-    months = generate_month_range(years_back=3)
+    # One clock reading per run, so a run that crosses midnight stays consistent.
+    now = datetime.now(timezone.utc)
+    months = generate_month_range(years_back=3, today=now)
 
     if args.mock:
         print("Running in MOCK mode -- generating realistic test data")
@@ -392,18 +398,17 @@ def main():
         paper_dates = []
         print("Running in LIVE mode -- fetching from arXiv API")
         print(f"Rate limit: {RATE_LIMIT_SECONDS}s between requests")
-        today = datetime.now()
         output_path = os.path.join(OUTPUT_DIR, "paper_counts.json")
         stored = load_stored_counts(output_path)
-        print(f"Total requests: {count_live_requests(months, stored, today)}")
+        print(f"Total requests: {count_live_requests(months, stored, now)}")
         try:
-            results = fetch_live_data(months, stored, today, paper_dates)
+            results = fetch_live_data(months, stored, now, paper_dates)
         except FetchError as e:
             print(f"\n[ERROR] arXiv fetch failed: {e}", file=sys.stderr)
             print("Previous paper_counts.json left unchanged.", file=sys.stderr)
             sys.exit(1)
 
-    output = build_output(results, months, is_mock=args.mock)
+    output = build_output(results, months, is_mock=args.mock, now=now)
 
     output_path = os.path.join(OUTPUT_DIR, "paper_counts.json")
     if not args.mock:
@@ -422,7 +427,7 @@ def main():
 
         # Reached only after every open month was fetched, so the check is real.
         meta = output["metadata"]
-        meta["last_checked"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        meta["last_checked"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
         meta["last_check_result"] = "counts_unchanged" if unchanged else "counts_changed"
         newest = max(filter(None, [prior_meta.get("newest_paper_date"), *paper_dates]), default=None)
         if newest:

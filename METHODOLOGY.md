@@ -105,7 +105,7 @@ Implements `X + Y > Z`, where `X` is data shelf life, `Y` is migration time, and
 ## 6. Automated Public Telemetry & Verification
 
 All collectors use Python 3.11+ standard library only and preserve prior verified snapshots on network error:
-- `collectors/arxiv_quantum.py` — Daily arXiv `quant-ph` / `cs.CR` monthly counts (closed-month caching). `last_checked` (last successful run), `last_updated` (counts last changed) and `newest_paper_date` are recorded separately; freshness is judged on `last_checked`, because arXiv announces nothing over weekends and holidays.
+- `collectors/arxiv_quantum.py` — Daily arXiv `quant-ph` / `cs.CR` monthly counts (closed-month caching). `last_checked` (last successful run), `last_updated` (counts last changed) and `newest_paper_date` are recorded separately; freshness is judged on `last_checked`, because arXiv announces nothing over weekends and holidays. Zero rule: a 0 for a month with 2 or more stored papers is treated as a bad reply and fails the run; a month with 1 stored paper may drop to 0 (withdrawal). All dates come from one UTC clock reading per run, and counts from a mock file are never reused.
 - `collectors/tls_pqc.py` — Daily pure-Python TLS 1.3 handshake probes (`cloudflare.com`, `www.google.com`) verifying `X25519MLKEM768` and `X25519` fallback.
 - `collectors/btc_pq_status.py` — Daily public check of `bitcoin/bips` (BIP-360, BIP-361 status) and open `bitcoin/bitcoin` P2MR/BIP-360 PRs.
 - `collectors/cirg_watch.py` — Daily check of `https://cirg.org/` published statements.
