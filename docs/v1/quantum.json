@@ -15,16 +15,16 @@
     "url": "https://jayschulman.com/proof",
     "affiliation": "Principal & National Leader of Blockchain and Digital Assets, RSM US LLP"
   },
-  "citation": "Schulman, Jay. 'The Quantum Qanary (The Canaries).' Plan for Thursday, observed 2026-12-24, https://jayschulman.com/canaries/quantum.",
+  "citation": "Schulman, Jay. 'The Quantum Qanary (The Canaries).' Plan for Thursday, observed 2026-12-25, https://jayschulman.com/canaries/quantum.",
   "provenance": {
-    "source_commit": "e0702bb",
-    "last_checked": "2026-12-24T13:15:53Z",
-    "last_observed": "2026-12-24",
+    "source_commit": "0e7c243",
+    "last_checked": "2026-12-25T13:04:25Z",
+    "last_observed": "2026-12-25",
     "source_dates": {
       "qday_distance": "2026-12-21",
       "alerts_transition": "2026-12-19",
-      "alerts_checked": "2026-12-24T13:15:53Z",
-      "arxiv": "2026-12-24",
+      "alerts_checked": "2026-12-25T13:04:25Z",
+      "arxiv": "2026-12-25",
       "github_pqc": "2026-12-21"
     },
     "health": {
@@ -254,9 +254,9 @@
     "signal_health": {
       "schema_version": "1.0",
       "canary": "quantum",
-      "as_of": "2026-12-24",
-      "last_checked": "2026-12-24T13:15:53Z",
-      "last_observed": "2026-12-24",
+      "as_of": "2026-12-25",
+      "last_checked": "2026-12-25T13:04:25Z",
+      "last_observed": "2026-12-25",
       "ok": true,
       "gate": "pass",
       "collector_failures": [],
@@ -265,8 +265,8 @@
         "arxiv": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-24T13:15:53Z",
-          "last_observed": "2026-12-24",
+          "last_checked": "2026-12-25T13:04:25Z",
+          "last_observed": "2026-12-25",
           "n_records": 36,
           "n_nonzero": 36,
           "checks": {
@@ -283,7 +283,7 @@
         "github_pqc": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-24T13:15:53Z",
+          "last_checked": "2026-12-25T13:04:25Z",
           "last_observed": "2026-12-21",
           "n_records": 3,
           "n_nonzero": 3,
@@ -296,12 +296,12 @@
             "collector_ok": true
           },
           "reason": "healthy",
-          "age_days": 3
+          "age_days": 4
         },
         "tls_pqc": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-24T13:15:53Z",
+          "last_checked": "2026-12-25T13:04:25Z",
           "last_observed": "2026-12-04",
           "n_records": 2,
           "n_nonzero": 2,
@@ -314,12 +314,12 @@
             "collector_ok": true
           },
           "reason": "healthy",
-          "age_days": 20
+          "age_days": 21
         },
         "btc_pq_status": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-24T13:15:53Z",
+          "last_checked": "2026-12-25T13:04:25Z",
           "last_observed": "2026-12-09",
           "n_records": 2,
           "n_nonzero": 2,
@@ -332,12 +332,12 @@
             "collector_ok": true
           },
           "reason": "healthy",
-          "age_days": 15
+          "age_days": 16
         },
         "cirg_watch": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-24T13:15:53Z",
+          "last_checked": "2026-12-25T13:04:25Z",
           "last_observed": "2026-12-04",
           "n_records": 1,
           "n_nonzero": 1,
@@ -350,12 +350,12 @@
             "collector_ok": true
           },
           "reason": "healthy",
-          "age_days": 20
+          "age_days": 21
         },
         "ecdlp_pairings": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-24T13:15:53Z",
+          "last_checked": "2026-12-25T13:04:25Z",
           "last_observed": "2026-12-24",
           "n_records": 18,
           "n_nonzero": 18,
@@ -373,7 +373,7 @@
         "alerts": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-24T13:15:53Z",
+          "last_checked": "2026-12-25T13:04:25Z",
           "last_observed": "2026-12-19",
           "n_records": 3,
           "n_nonzero": 1,
@@ -391,7 +391,7 @@
         "qday_distance": {
           "ok": true,
           "mock": false,
-          "last_checked": "2026-12-24T13:15:53Z",
+          "last_checked": "2026-12-25T13:04:25Z",
           "last_observed": "2026-12-21",
           "n_records": 1,
           "n_nonzero": 1,
@@ -404,7 +404,7 @@
             "collector_ok": true
           },
           "reason": "healthy",
-          "age_days": 3
+          "age_days": 4
         }
       }
     }
