@@ -10,6 +10,12 @@ Categories:
   - pqc_deployment: post-quantum AND (migration OR deployment) in cs.CR
   - error_correction: quantum error correction AND logical qubit in quant-ph
 
+Metadata keeps three dates apart, because arXiv announces nothing over weekends
+and holidays:
+  - last_checked: the last run that fetched every open month successfully
+  - last_updated: the day the counts last changed
+  - newest_paper_date: submission date of the newest matching paper seen
+
 Usage:
   python collectors/arxiv_quantum.py          # Live API fetch
   python collectors/arxiv_quantum.py --mock   # Generate realistic mock data
@@ -50,7 +56,8 @@ USER_AGENT = "QuantumQanary/1.0 (research dashboard; https://github.com/jschulma
 class FetchError(Exception):
     """A paper count could not be fetched; never record it as 0."""
 
-# Atom XML namespace
+# Atom XML namespaces
+ATOM_NS = "{http://www.w3.org/2005/Atom}"
 OPENSEARCH_NS = "{http://a9.com/-/spec/opensearch/1.1/}"
 
 CATEGORIES = {
@@ -108,7 +115,9 @@ def build_arxiv_query(category_key, year, month):
     params = urllib.parse.urlencode({
         "search_query": full_query,
         "start": 0,
-        "max_results": 1,  # We only need totalResults; arXiv returns HTTP 500 for max_results=0
+        "max_results": 1,  # totalResults plus one entry; arXiv returns HTTP 500 for max_results=0
+        "sortBy": "submittedDate",  # so that one entry is the newest paper
+        "sortOrder": "descending",
     })
     return f"{ARXIV_API_URL}?{params}"
 
@@ -166,6 +175,15 @@ def fetch_paper_count(url):
     return int(total_el.text), xml_data
 
 
+def newest_published(raw_xml):
+    """Latest entry <published> date (YYYY-MM-DD) in a feed, or None."""
+    if not raw_xml:
+        return None
+    root = ET.fromstring(raw_xml)
+    dates = [e.findtext(f"{ATOM_NS}published", "")[:10] for e in root.findall(f"{ATOM_NS}entry")]
+    return max(filter(None, dates), default=None)
+
+
 def month_is_open(year, month, today):
     """True for the current month and the one before it.
 
@@ -216,8 +234,11 @@ def count_live_requests(months, stored, today):
     return total
 
 
-def fetch_live_data(months, stored, today):
-    """Fetch live data from arXiv. Closed months with a stored count are reused."""
+def fetch_live_data(months, stored, today, paper_dates):
+    """Fetch live data from arXiv. Closed months with a stored count are reused.
+
+    Appends the newest submission date of each fetched month to paper_dates.
+    """
     results = {cat_key: {} for cat_key in CATEGORIES}
     reused = 0
     for cat_key in CATEGORIES:
@@ -232,6 +253,10 @@ def fetch_live_data(months, stored, today):
                 continue
             url = build_arxiv_query(cat_key, year, month)
             count, raw_xml = fetch_paper_count(url)
+            if count == 0 and cached:
+                # submittedDate counts do not empty out; this is a bad reply.
+                raise FetchError(f"{cat_key} {month_str} returned 0 papers, {cached} stored")
+            paper_dates.append(newest_published(raw_xml))
             results[cat_key][month_str] = count
             print(f"  {month_str}: {count} papers")
 
@@ -364,6 +389,7 @@ def main():
         print("Running in MOCK mode -- generating realistic test data")
         results = generate_mock_data(months)
     else:
+        paper_dates = []
         print("Running in LIVE mode -- fetching from arXiv API")
         print(f"Rate limit: {RATE_LIMIT_SECONDS}s between requests")
         today = datetime.now()
@@ -371,7 +397,7 @@ def main():
         stored = load_stored_counts(output_path)
         print(f"Total requests: {count_live_requests(months, stored, today)}")
         try:
-            results = fetch_live_data(months, stored, today)
+            results = fetch_live_data(months, stored, today, paper_dates)
         except FetchError as e:
             print(f"\n[ERROR] arXiv fetch failed: {e}", file=sys.stderr)
             print("Previous paper_counts.json left unchanged.", file=sys.stderr)
@@ -380,20 +406,38 @@ def main():
     output = build_output(results, months, is_mock=args.mock)
 
     output_path = os.path.join(OUTPUT_DIR, "paper_counts.json")
-    # Avoid noisy timestamp-only commits when counts did not change
-    if not args.mock and os.path.exists(output_path):
+    if not args.mock:
         try:
             with open(output_path, encoding="utf-8") as f:
                 prior = json.load(f)
-            if (
-                prior.get("categories") == output["categories"]
-                and prior.get("aggregate") == output["aggregate"]
-                and not prior.get("metadata", {}).get("mock")
-            ):
-                print("\nCounts unchanged; leaving paper_counts.json untouched to avoid no-op diff.")
-                return
         except (OSError, json.JSONDecodeError):
-            pass
+            prior = {}
+        prior_meta = prior.get("metadata", {})
+        if prior_meta.get("mock"):
+            prior, prior_meta = {}, {}
+        unchanged = (
+            prior.get("categories") == output["categories"]
+            and prior.get("aggregate") == output["aggregate"]
+        )
+
+        # Reached only after every open month was fetched, so the check is real.
+        meta = output["metadata"]
+        meta["last_checked"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        meta["last_check_result"] = "counts_unchanged" if unchanged else "counts_changed"
+        newest = max(filter(None, [prior_meta.get("newest_paper_date"), *paper_dates]), default=None)
+        if newest:
+            meta["newest_paper_date"] = newest
+
+        if unchanged:
+            meta["last_updated"] = prior_meta.get("last_updated") or meta["last_updated"]
+            # One write per UTC day is enough to prove the collector is alive.
+            if (
+                str(prior_meta.get("last_checked", ""))[:10] == meta["last_checked"][:10]
+                and prior_meta.get("newest_paper_date") == newest
+            ):
+                print("\nAlready checked today and counts unchanged; leaving paper_counts.json untouched.")
+                return
+            print(f"\nChecked arXiv: no new papers; counts last changed {meta['last_updated']}.")
 
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2)

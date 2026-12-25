@@ -97,15 +97,18 @@ def _check_arxiv(data, ref_date, now_iso, failed):
     newest_ym = max(non_future) if non_future else None
     lag_mo = _month_lag(newest_ym, ref_date) if newest_ym else None
     last_observed = meta.get("last_updated") if isinstance(meta.get("last_updated"), str) else newest_ym
+    # Counts stand still over arXiv weekends and holidays; the check date does not.
+    checked_at = meta.get("last_checked") or meta.get("last_updated")
+    checked_age = _days_old(checked_at, ref_date)
     checks = {
         "present": True,
         "min_records": n_records >= 12,
         "has_nonzero": n_nonzero > 0,
         "not_mock": not_mock,
-        "fresh": lag_mo is not None and lag_mo <= 2,
+        "fresh": lag_mo is not None and lag_mo <= 2 and checked_age is not None and checked_age <= 3,
         "collector_ok": not failed,
     }
-    return _finalize("arxiv", checks, n_records, n_nonzero, mock_val, now_iso, last_observed, lag_months=lag_mo)
+    return _finalize("arxiv", checks, n_records, n_nonzero, mock_val, checked_at or now_iso, last_observed, lag_months=lag_mo)
 
 
 def _check_github_pqc(data, ref_date, now_iso, failed):

@@ -94,6 +94,28 @@ class ValidateSignalHealthTest(unittest.TestCase):
             self.assertEqual(health["signals"]["alerts"]["last_observed"], "2026-12-04")
             self.assertEqual(health["signals"]["alerts"]["last_checked"], "2026-12-19T06:00:00Z")
 
+    def test_arxiv_freshness_is_judged_on_the_last_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _write_fixed_fixture(tmp)
+            p = os.path.join(tmp, "data", "arxiv", "processed", "paper_counts.json")
+            with open(p) as f:
+                data = json.load(f)
+
+            def arxiv(**meta):
+                data["metadata"].update(meta)
+                with open(p, "w") as f:
+                    json.dump(data, f)
+                health = val.validate(base_dir=tmp, as_of=datetime(2026, 12, 28, 6, 0, tzinfo=timezone.utc))
+                return health["signals"]["arxiv"]
+
+            # Counts last changed ten days ago, but the collector checked today.
+            quiet = arxiv(last_checked="2026-12-28T06:00:00Z")
+            self.assertTrue(quiet["ok"], quiet["reason"])
+            self.assertEqual(quiet["last_checked"], "2026-12-28T06:00:00Z")
+            # No successful check in four days: the collector is not running.
+            dead = arxiv(last_checked="2026-12-24T06:00:00Z")
+            self.assertFalse(dead["checks"]["fresh"])
+
     def test_all_zero_arxiv_fails_zero_collapse_gate(self):
         with tempfile.TemporaryDirectory() as tmp:
             _write_fixed_fixture(tmp)

@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+from datetime import datetime, timezone
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "collectors"))
@@ -229,6 +230,68 @@ class MainTest(unittest.TestCase):
             data = json.load(f)
         self.assertFalse(data["metadata"]["mock"])
         self.assertEqual(data["aggregate"][0]["total"], 7 * len(aq.CATEGORIES))
+
+
+def atom_feed(total, *published):
+    entries = "".join(f"<entry><published>{d}</published></entry>" for d in published)
+    return (
+        '<feed xmlns="http://www.w3.org/2005/Atom" '
+        'xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">'
+        f"<opensearch:totalResults>{total}</opensearch:totalResults>{entries}</feed>"
+    )
+
+
+@mock.patch.object(aq.time, "sleep")
+@mock.patch.object(aq, "generate_month_range", return_value=[(2026, 11), (2026, 12)])
+class CheckVersusChangeTest(unittest.TestCase):
+    """A quiet arXiv weekend is a successful check, not a stale feed."""
+
+    setUp = MainTest.setUp
+
+    def run_main(self, day, **fetch):
+        with mock.patch.object(aq, "datetime") as clock:
+            clock.now.return_value = datetime(2026, 12, day, 6, 0, tzinfo=timezone.utc)
+            with mock.patch.object(aq, "fetch_paper_count", **fetch):
+                aq.main()
+
+    def read(self):
+        with open(self.output) as f:
+            return json.load(f)
+
+    def test_unchanged_counts_record_the_check_and_keep_the_change_date(self, _months, _sleep):
+        feed = atom_feed(7, "2026-12-17T18:00:00Z")
+        self.run_main(18, return_value=(7, feed))
+        self.run_main(20, return_value=(7, feed))
+        meta = self.read()["metadata"]
+        self.assertEqual(meta["last_updated"], "2026-12-18")
+        self.assertEqual(meta.get("last_checked"), "2026-12-20T06:00:00Z")
+        self.assertEqual(meta.get("last_check_result"), "counts_unchanged")
+        self.assertEqual(meta.get("newest_paper_date"), "2026-12-17")
+
+    def test_newest_paper_date_is_the_latest_published_entry(self, _months, _sleep):
+        feeds = [(7, atom_feed(7, "2026-12-10T01:00:00Z")), (7, atom_feed(7, "2026-12-24T10:42:24Z"))] * 3
+        self.run_main(25, side_effect=feeds)
+        self.assertEqual(self.read()["metadata"].get("newest_paper_date"), "2026-12-24")
+
+    def test_empty_reply_over_stored_counts_fails_and_keeps_the_file(self, _months, _sleep):
+        self.run_main(18, return_value=(7, None))
+        before = self.read()
+        with self.assertRaises(SystemExit) as exit_ctx:
+            self.run_main(20, return_value=(0, None))
+        self.assertNotEqual(exit_ctx.exception.code, 0)
+        self.assertEqual(self.read(), before)
+
+    def test_failed_fetch_does_not_advance_last_checked(self, _months, _sleep):
+        self.run_main(18, return_value=(7, None))
+        before = self.read()
+        with self.assertRaises(SystemExit):
+            self.run_main(20, side_effect=aq.FetchError("HTTP 500"))
+        self.assertEqual(self.read(), before)
+
+    def test_query_asks_for_newest_first(self, _months, _sleep):
+        url = aq.build_arxiv_query("error_correction", 2026, 12)
+        self.assertIn("sortBy=submittedDate", url)
+        self.assertIn("sortOrder=descending", url)
 
 
 if __name__ == "__main__":
