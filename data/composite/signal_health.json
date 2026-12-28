@@ -1,22 +1,18 @@
 {
   "schema_version": "1.0",
   "canary": "quantum",
-  "as_of": "2026-12-27",
-  "last_checked": "2026-12-27T12:41:36Z",
+  "as_of": "2026-12-28",
+  "last_checked": "2026-12-28T15:37:49Z",
   "last_observed": "2026-12-25",
-  "ok": false,
-  "gate": "FAIL",
-  "collector_failures": [
-    "btc_pq_status"
-  ],
-  "scored_failures": [
-    "btc_pq_status"
-  ],
+  "ok": true,
+  "gate": "pass",
+  "collector_failures": [],
+  "scored_failures": [],
   "signals": {
     "arxiv": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-27T12:41:14Z",
+      "last_checked": "2026-12-28T15:37:28Z",
       "last_observed": "2026-12-25",
       "n_records": 36,
       "n_nonzero": 36,
@@ -34,7 +30,7 @@
     "github_pqc": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-27T12:41:36Z",
+      "last_checked": "2026-12-28T15:37:49Z",
       "last_observed": "2026-12-21",
       "n_records": 3,
       "n_nonzero": 3,
@@ -47,12 +43,12 @@
         "collector_ok": true
       },
       "reason": "healthy",
-      "age_days": 6
+      "age_days": 7
     },
     "tls_pqc": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-27T12:41:36Z",
+      "last_checked": "2026-12-28T15:37:49Z",
       "last_observed": "2026-12-04",
       "n_records": 2,
       "n_nonzero": 2,
@@ -65,12 +61,12 @@
         "collector_ok": true
       },
       "reason": "healthy",
-      "age_days": 23
+      "age_days": 24
     },
     "btc_pq_status": {
-      "ok": false,
+      "ok": true,
       "mock": false,
-      "last_checked": "2026-12-27T12:41:36Z",
+      "last_checked": "2026-12-28T15:37:49Z",
       "last_observed": "2026-12-09",
       "n_records": 2,
       "n_nonzero": 2,
@@ -80,15 +76,15 @@
         "has_nonzero": true,
         "not_mock": true,
         "fresh": true,
-        "collector_ok": false
+        "collector_ok": true
       },
-      "reason": "collector exited non-zero during run",
-      "age_days": 18
+      "reason": "healthy",
+      "age_days": 19
     },
     "cirg_watch": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-27T12:41:36Z",
+      "last_checked": "2026-12-28T15:37:49Z",
       "last_observed": "2026-12-04",
       "n_records": 1,
       "n_nonzero": 1,
@@ -101,12 +97,12 @@
         "collector_ok": true
       },
       "reason": "healthy",
-      "age_days": 23
+      "age_days": 24
     },
     "ecdlp_pairings": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-27T12:41:36Z",
+      "last_checked": "2026-12-28T15:37:48Z",
       "last_observed": "2026-12-24",
       "n_records": 18,
       "n_nonzero": 18,
@@ -124,7 +120,7 @@
     "alerts": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-27T12:41:36Z",
+      "last_checked": "2026-12-28T15:37:49Z",
       "last_observed": "2026-12-19",
       "n_records": 3,
       "n_nonzero": 1,
@@ -142,7 +138,7 @@
     "qday_distance": {
       "ok": true,
       "mock": false,
-      "last_checked": "2026-12-27T12:41:36Z",
+      "last_checked": "2026-12-28T15:37:49Z",
       "last_observed": "2026-12-21",
       "n_records": 1,
       "n_nonzero": 1,
@@ -155,7 +151,7 @@
         "collector_ok": true
       },
       "reason": "healthy",
-      "age_days": 6
+      "age_days": 7
     }
   }
 }
