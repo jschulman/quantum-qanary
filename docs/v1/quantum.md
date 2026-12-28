@@ -2,8 +2,8 @@
 canonical_url: https://jayschulman.com/canaries/quantum
 data_url: https://jayschulman.com/canaries/v1/quantum.json
 schema_version: "1.0"
-last_observed: 2026-12-25
-last_checked: 2026-12-28T15:37:49Z
+last_observed: 2026-12-28
+last_checked: 2026-12-28T17:36:44Z
 author: Jay Schulman
 license: MIT
 ---
@@ -25,7 +25,7 @@ license: MIT
 | Hardware Q-Day Distance | **4-8 years** (midpoint 6.3y) |
 | Fault-Tolerance Ladder | Tier 2/6 |
 | Post-AI Migration Horizon | Months to Quarters (Non-Quantum Path) (benchmark: 2030-12-31) |
-| Signal Health | `healthy` (observed 2026-12-25) |
+| Signal Health | `healthy` (observed 2026-12-28) |
 
 ## Summary
 
@@ -39,4 +39,4 @@ Hardware Q-Day reflects demonstrated quantum capability gaps with a physical fau
 
 ## Citation
 
-Schulman, Jay. 'The Quantum Qanary (The Canaries).' Plan for Thursday, observed 2026-12-25, https://jayschulman.com/canaries/quantum.
+Schulman, Jay. 'The Quantum Qanary (The Canaries).' Plan for Thursday, observed 2026-12-28, https://jayschulman.com/canaries/quantum.
