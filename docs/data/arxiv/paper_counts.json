@@ -1,11 +1,11 @@
 {
   "metadata": {
     "source": "arxiv API",
-    "last_updated": "2026-12-25",
+    "last_updated": "2026-12-29",
     "mock": false,
-    "last_checked": "2026-12-28T15:37:28Z",
-    "last_check_result": "counts_unchanged",
-    "newest_paper_date": "2026-12-24"
+    "last_checked": "2026-12-29T14:34:03Z",
+    "last_check_result": "counts_changed",
+    "newest_paper_date": "2026-12-28"
   },
   "categories": {
     "shor_implementation": {
@@ -451,7 +451,7 @@
         },
         {
           "date": "2026-12",
-          "count": 13
+          "count": 15
         }
       ]
     }
@@ -599,7 +599,7 @@
     },
     {
       "date": "2026-12",
-      "total": 40
+      "total": 42
     }
   ]
 }
