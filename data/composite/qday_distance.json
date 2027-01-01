@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "last_updated": "2026-12-28",
+    "last_updated": "2027-01-01",
     "model_version": "2.0-hardware-grounded"
   },
   "estimate": {
@@ -132,7 +132,7 @@
     "roadmap_consensus": {
       "weight": 0.1,
       "avg_target_year": 2029,
-      "years_out": 3,
+      "years_out": 2,
       "adjustment": 0.85,
       "count": 6
     },
