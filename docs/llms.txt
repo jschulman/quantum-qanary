@@ -14,7 +14,7 @@
 - Overall alert level: ORANGE
 - Hardware Q-Day window: 4-8 years (midpoint 6.3y)
 - QEC fault-tolerance ladder: Tier 2/6
-- Last observed: 2026-12-31 | Last checked: 2026-12-31T13:54:57Z
+- Last observed: 2027-01-01 | Last checked: 2027-01-01T14:31:09Z
 
 ## Preferred Citation
-Schulman, Jay. 'The Quantum Qanary (The Canaries).' Plan for Thursday, observed 2026-12-31, https://jayschulman.com/canaries/quantum.
+Schulman, Jay. 'The Quantum Qanary (The Canaries).' Plan for Thursday, observed 2027-01-01, https://jayschulman.com/canaries/quantum.

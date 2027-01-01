@@ -1,20 +1,16 @@
 {
   "metadata": {
     "source": "arxiv API",
-    "last_updated": "2026-12-31",
+    "last_updated": "2027-01-01",
     "mock": false,
-    "last_checked": "2026-12-31T13:54:36Z",
+    "last_checked": "2027-01-01T14:30:49Z",
     "last_check_result": "counts_changed",
-    "newest_paper_date": "2026-12-29"
+    "newest_paper_date": "2026-12-31"
   },
   "categories": {
     "shor_implementation": {
       "label": "Shor's Algorithm Implementation",
       "monthly": [
-        {
-          "date": "2024-01",
-          "count": 0
-        },
         {
           "date": "2024-02",
           "count": 4
@@ -154,16 +150,16 @@
         {
           "date": "2026-12",
           "count": 3
+        },
+        {
+          "date": "2027-01",
+          "count": 0
         }
       ]
     },
     "pqc_deployment": {
       "label": "PQC Migration & Deployment",
       "monthly": [
-        {
-          "date": "2024-01",
-          "count": 3
-        },
         {
           "date": "2024-02",
           "count": 2
@@ -302,17 +298,17 @@
         },
         {
           "date": "2026-12",
-          "count": 25
+          "count": 26
+        },
+        {
+          "date": "2027-01",
+          "count": 0
         }
       ]
     },
     "error_correction": {
       "label": "Quantum Error Correction",
       "monthly": [
-        {
-          "date": "2024-01",
-          "count": 1
-        },
         {
           "date": "2024-02",
           "count": 2
@@ -452,15 +448,15 @@
         {
           "date": "2026-12",
           "count": 17
+        },
+        {
+          "date": "2027-01",
+          "count": 0
         }
       ]
     }
   },
   "aggregate": [
-    {
-      "date": "2024-01",
-      "total": 4
-    },
     {
       "date": "2024-02",
       "total": 8
@@ -599,7 +595,11 @@
     },
     {
       "date": "2026-12",
-      "total": 45
+      "total": 46
+    },
+    {
+      "date": "2027-01",
+      "total": 0
     }
   ]
 }
